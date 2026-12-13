@@ -1,0 +1,1128 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SPSM พบ SRAM 28 ต.ค. 2026 · รายงานทีมฉบับเจาะลึก</title>
+<meta name="claude:search" content="An interactive Thai volleyball match report deck: a cover and 19 animated pages with charts on points won and lost, rotations, attack, serve, receive and defense, a pick-a-jersey-number player explorer, priorities and a weekly training plan. Also known as a team analytics deck or match infographic.">
+<meta name="description" content="In-depth team report deck, 19 pages in one file, each with its own motion. Draft for human QA: not released.">
+<!--
+  One-file in-depth deck, 19 pages, built with rhp from the player CSV and the game report (Report A).
+  Tokens (the same set as the single-slide pages; edit here and in the JS constants at the top of the script,
+  which rhp's blocks need as plain values):
+    paper #f6f2e9 · ink #142238 · muted #4f5a6e · quiet #c5ccd8 · accent #e4572e · accent-deep #b23a17
+    display face: Prompt · text face: Noto Sans Thai
+  Pages: cover (no hash or #0) then pages 1 to 19 (#1 … #19). The cover prints only what match.json holds: team codes and date.
+  Controls: ← → / space / swipe / dots · F fullscreen · P autoplay · Home / End · ?still turns motion off
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&family=Prompt:wght@500;700&display=swap">
+<script type="importmap">{ "imports": { "@bezda/rhp/standalone": "https://cdn.jsdelivr.net/npm/@bezda/rhp@2/dist/standalone.js" } }</script>
+<style>
+  :root {
+    --ground: #dcd8ce; --paper: #f6f2e9; --card: #fffdf8; --ink: #142238; --muted: #4f5a6e; --quiet: #c5ccd8; --quiet-soft: #e8ebf1;
+    --accent: #e4572e; --accent-deep: #b23a17; --rule: #d8d2c3;
+    --display: "Prompt", "Noto Sans Thai", system-ui, sans-serif; --text: "Noto Sans Thai", "Prompt", system-ui, sans-serif;
+    --nav: 60px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: var(--ground); font-family: var(--text); color: var(--ink); }
+  body { overflow-x: hidden; }
+  body.wide { height: 100svh; overflow: hidden; }
+
+  /* ===== Stage: a 1280 x 720 page scaled to the window when the window is wide; a scrolling page when it is not ===== */
+  .stage { position: relative; container-type: inline-size; width: 100%; }
+  body.wide .stage { position: absolute; width: 1280px; height: 720px; overflow: clip; transform-origin: 0 0; box-shadow: 0 1px 2px rgb(40 36 28 / .2), 0 30px 60px -30px rgb(40 36 28 / .55); }
+  body:not(.wide) { padding-bottom: calc(var(--nav) + env(safe-area-inset-bottom)); }
+
+  .slide { position: absolute; left: 0; right: 0; top: 0; display: grid; height: 0; min-height: 0; padding: 0 16px; overflow: hidden; visibility: hidden; gap: 22px; align-content: center; color: var(--ink); background: var(--paper); }
+  .slide.is-active { position: relative; height: auto; min-height: calc(100svh - var(--nav)); padding: 24px 16px 22px; visibility: visible; overflow: clip; }
+  body.wide .slide { position: absolute; inset: 0; height: auto; min-height: 0; padding: 40px 64px 38px; overflow: clip; visibility: hidden; opacity: 0;
+    transition: opacity .45s ease, transform .55s cubic-bezier(.2,.8,.2,1), visibility 0s .55s; }
+  body.wide .slide.is-before { transform: none; }
+  body.wide .slide.is-after { transform: translateX(5%); }
+  body.wide .slide.is-active { position: absolute; height: auto; min-height: 0; padding: 40px 64px 38px; visibility: visible; opacity: 1; transform: none; transition-delay: 0s; z-index: 2; }
+  .slide > * { position: relative; z-index: 1; min-width: 0; }
+  /* A faint court (net and attack lines) in the corner, with a ball that keeps bouncing across it */
+  .slide::after { content: ""; position: absolute; right: 0; bottom: 0; width: 340px; height: 170px; opacity: .07; pointer-events: none; z-index: 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 90' fill='none' stroke='%23142238' stroke-width='3'%3E%3Crect x='2' y='2' width='176' height='86'/%3E%3Cpath d='M90 2v86M60 2v86M120 2v86' /%3E%3C/svg%3E") center / contain no-repeat; }
+  .ball { position: absolute !important; z-index: 0 !important; right: 0; bottom: 0; width: 340px; height: 170px; pointer-events: none; }
+  .ball i { position: absolute; left: 6px; bottom: 8px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--ink); opacity: .3;
+    background: conic-gradient(from 25deg, #fff 0 33%, var(--quiet-soft) 0 66%, var(--quiet) 0); }
+  .is-active .ball i { animation: ballx 3.8s linear infinite, bally 1.9s infinite; }
+  @keyframes ballx { from { translate: 0 0; } to { translate: 300px 0; } }
+  @keyframes bally { 0%, 100% { transform: translateY(0) rotate(0); animation-timing-function: cubic-bezier(.2,.7,.4,1); } 50% { transform: translateY(-96px) rotate(200deg); animation-timing-function: cubic-bezier(.6,0,.8,.3); } }
+
+  .head { display: grid; gap: 14px; justify-items: start; }
+  .kicker { padding: 3px 14px 4px; border-radius: 999px; background: var(--accent-deep); color: #fff; font: 600 15px/1.5 var(--text); }
+  .headline { margin: 0; font: 700 clamp(25px, 3.1cqw, 40px)/1.32 var(--display); text-wrap: balance; }
+  .dek { margin: 0; max-width: 62ch; font: 400 clamp(16px, 1.6cqw, 20px)/1.55 var(--text); color: #34405a; }
+
+  /* Number cards */
+  .cards { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+  .c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .card { position: relative; display: grid; align-content: center; justify-items: start; gap: 4px; min-height: 150px; padding: 22px 24px; border: 1px solid var(--rule); border-radius: 10px; background: var(--card); }
+  .card .big { font: 700 clamp(46px, 6.4cqw, 88px)/1.05 var(--display); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .card .big.mid { font-size: clamp(34px, 4.2cqw, 58px); }
+  .card .big small { font: 600 clamp(20px, 2.2cqw, 28px)/1 var(--text); }
+  .card .unit { font: 600 clamp(17px, 1.8cqw, 22px)/1.3 var(--text); }
+  .card.hero { background: var(--accent-deep); border-color: var(--accent-deep); color: #fff; }
+  .card.quiet { background: var(--quiet-soft); border-color: var(--quiet); }
+  .card.ink { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .tag { margin-top: 6px; padding: 1px 12px 2px; border-radius: 999px; background: #fff; color: var(--accent-deep); font: 600 14px/1.5 var(--text); }
+  .card.ink .tag { background: var(--accent); color: #0b1626; }
+  .card .mini { align-self: stretch; justify-self: stretch; margin-top: 10px; }
+  .card .mini .rhp-chart, .step .mini .rhp-chart { width: 100%; }
+  .split { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 24px; align-items: center; }
+  .split .card { min-height: 0; }
+  .big-one { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .big-one .card .big { font-size: clamp(64px, 10cqw, 132px); }
+  .key { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+  .key li { display: flex; align-items: baseline; gap: 10px; padding: 14px 16px; border: 1px solid var(--rule); border-radius: 10px; background: var(--card); font: 600 clamp(17px, 1.8cqw, 22px)/1.35 var(--text); }
+  .key i { flex: 0 0 auto; width: 16px; height: 16px; border-radius: 4px; transform: translateY(2px); }
+  .suggest { display: flex; gap: 14px; align-items: baseline; margin: 0; padding: 16px 20px; border-left: 6px solid var(--accent); background: rgb(228 87 46 / .1); font: 600 clamp(17px, 1.75cqw, 21px)/1.5 var(--text); }
+  .suggest .arrow { flex: 0 0 auto; color: var(--accent-deep); font-weight: 700; }
+  .card.player { gap: 8px; border-top: 6px solid var(--accent); align-content: start; }
+  .card .jersey { padding: 2px 14px 3px; border-radius: 999px; background: var(--ink); color: #fff; font: 600 clamp(16px, 1.6cqw, 19px)/1.5 var(--text); }
+  .card.player .mini { margin-top: 8px; }
+  .stairs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 0; margin: 0; padding: 0; list-style: none; }
+  .step { display: grid; align-content: start; gap: 8px; padding: 22px 24px; color: #fff; transform-origin: 50% 100%; }
+  .step .what { font: 600 clamp(17px, 1.8cqw, 22px)/1.35 var(--text); }
+  .step .goal { font: 700 clamp(26px, 3.2cqw, 44px)/1.2 var(--display); }
+  .step.s1 { min-height: 150px; background: var(--accent-deep); border-radius: 10px 0 0 0; }
+  .step.s2 { min-height: 210px; background: #3a4a68; }
+  .step.s3 { min-height: 270px; background: var(--ink); border-radius: 0 10px 0 0; }
+  .step .mini { margin-top: 6px; }
+  @container (max-width: 760px) {
+    .c3, .key, .split, .big-one { grid-template-columns: minmax(0, 1fr); }
+    .card { min-height: 0; padding: 16px 18px; }
+    .card .big { font-size: 52px; }
+    .stairs { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .step, .step.s1, .step.s2, .step.s3 { min-height: 0; border-radius: 10px; }
+    .step.s2 { margin-left: 14px; } .step.s3 { margin-left: 28px; }
+    .ball { display: none; }
+  }
+
+  /* ===== Motion: each is switched on by the slide becoming active, so it plays again every time you come back ===== */
+  @keyframes rise { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+  @keyframes pop { 0% { opacity: 0; transform: scale(.7); } 60% { opacity: 1; transform: scale(1.06); } 100% { opacity: 1; transform: scale(1); } }
+  @keyframes fromL { from { opacity: 0; transform: translateX(-70px); } to { opacity: 1; transform: none; } }
+  @keyframes fromR { from { opacity: 0; transform: translateX(70px); } to { opacity: 1; transform: none; } }
+  @keyframes drop { 0% { opacity: 0; transform: translateY(-80px); } 55% { opacity: 1; transform: translateY(10px); } 75% { transform: translateY(-6px); } 100% { opacity: 1; transform: none; } }
+  @keyframes flip { from { opacity: 0; transform: perspective(900px) rotateY(-88deg); } to { opacity: 1; transform: perspective(900px) rotateY(0); } }
+  @keyframes stair { from { opacity: 0; transform: scaleY(.04); } to { opacity: 1; transform: none; } }
+  @keyframes sweep { from { opacity: 0; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
+  @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.045); } }
+  @keyframes glow { 0%, 100% { box-shadow: 0 0 0 0 rgb(228 87 46 / 0); } 50% { box-shadow: 0 0 0 12px rgb(228 87 46 / .22); } }
+  @keyframes ring { 0% { opacity: .55; transform: scale(1); } 100% { opacity: 0; transform: scale(1.3, 1.5); } }
+  @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+  @keyframes wiggle { 0%, 70%, 100% { transform: rotate(0); } 78% { transform: rotate(-14deg); } 86% { transform: rotate(12deg); } 94% { transform: rotate(-6deg); } }
+  @keyframes nudge { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+
+  .is-active .a-rise  { animation: rise  .75s cubic-bezier(.2,.8,.2,1) calc(var(--d, 0) * 1ms) both; }
+  .is-active .a-pop   { animation: pop   .7s  cubic-bezier(.2,.8,.2,1) calc(var(--d, 0) * 1ms) both; }
+  .is-active .a-fromL { animation: fromL .8s  cubic-bezier(.2,.8,.2,1) calc(var(--d, 0) * 1ms) both; }
+  .is-active .a-fromR { animation: fromR .8s  cubic-bezier(.2,.8,.2,1) calc(var(--d, 0) * 1ms) both; }
+  .is-active .a-drop  { animation: drop  .95s cubic-bezier(.3,.7,.3,1) calc(var(--d, 0) * 1ms) both; }
+  .is-active .a-flip  { animation: flip  .9s  cubic-bezier(.2,.8,.2,1) calc(var(--d, 0) * 1ms) both; }
+  .is-active .a-stair { animation: stair .8s  cubic-bezier(.2,.9,.3,1) calc(var(--d, 0) * 1ms) both; }
+  .is-active .a-sweep { animation: sweep .9s  cubic-bezier(.3,.7,.2,1) calc(var(--d, 0) * 1ms) both; }
+  /* ambient loops, started after the entrance */
+  .is-active .l-breathe .big { display: inline-block; animation: breathe 3.4s ease-in-out 1.8s infinite; }
+  .is-active .l-glow { animation: glow 2.4s ease-in-out 1.6s infinite; }
+  .is-active .l-ripple::before, .is-active .l-ripple::after { content: ""; position: absolute; inset: 0; border-radius: 10px; border: 3px solid var(--accent); pointer-events: none; animation: ring 2.6s ease-out 1.6s infinite both; }
+  .is-active .l-ripple::after { animation-delay: 2.9s; }
+  .is-active .l-bob .big { display: inline-block; animation: bob 2.6s ease-in-out 2s infinite; }
+  .is-active .chip { animation: pop .6s cubic-bezier(.2,.8,.2,1) 1.9s both, wiggle 4s ease-in-out 3s infinite; }
+  .is-active .suggest .arrow { animation: nudge 1.8s ease-in-out 2.4s infinite; }
+  .is-active .key i { animation: wiggle 5s ease-in-out 2.4s infinite; }
+  .is-active .key li:nth-child(2) i { animation-delay: 2.8s; } .is-active .key li:nth-child(3) i { animation-delay: 3.2s; }
+  .is-active .jersey { animation: pop .6s cubic-bezier(.2,.8,.2,1) calc(var(--d, 0) * 1ms + 450ms) both; }
+
+  .still *, .still *::before, .still *::after { animation: none !important; transition: none !important; }
+
+
+  /* ===== Cover ===== */
+  .slide.cover::after { display: none; }
+  .cover-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 40px; align-items: center; }
+  .cover-text { display: grid; gap: 18px; justify-items: start; }
+  .cover-title { margin: 0; display: grid; gap: 0; justify-items: start; font: 700 clamp(64px, 8.8cqw, 116px)/1.02 var(--display); letter-spacing: -.01em; }
+  .cover-title .t1 { color: var(--ink); }
+  .cover-title .t2 { color: var(--accent-deep); }
+  .cover-title .vs { margin: 6px 0 8px; padding: 2px 18px 4px; border-radius: 999px; background: var(--ink); color: #fff; font: 600 clamp(20px, 2.4cqw, 30px)/1.4 var(--text); }
+  .cover-date { margin: 4px 0 0; padding-top: 14px; border-top: 3px solid var(--ink); min-width: 14em; font: 600 clamp(20px, 2.4cqw, 30px)/1.3 var(--text); font-variant-numeric: tabular-nums; }
+  .cover-line { margin: 0; font: 400 clamp(16px, 1.6cqw, 20px)/1.5 var(--text); color: #34405a; }
+  .cover-court { width: 100%; height: auto; overflow: visible; }
+  .cover-court .ln { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .cover-court .net { stroke: var(--accent); stroke-width: 5; stroke-dasharray: 3 9; }
+  .cover-court .floor { fill: rgb(20 34 56 / .05); stroke: none; }
+  .cover-court .half { fill: rgb(228 87 46 / .1); stroke: none; }
+  .cover-court .shadow { fill: rgb(20 34 56 / .16); }
+  .cover-court .ballbody { fill: #fff; stroke: var(--ink); stroke-width: 2.5; }
+  .cover-court .seam { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
+  .cover-court .draw { stroke-dasharray: 1; stroke-dashoffset: 0; }
+  @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes hop { 0%, 100% { transform: scale(1); opacity: .16; } 50% { transform: scale(.55); opacity: .06; } }
+  .is-active .cover-court .draw { animation: draw 1.3s cubic-bezier(.4,.1,.2,1) calc(var(--d, 0) * 1ms) both; }
+  .is-active .cover-court .fadein { animation: fade .8s ease calc(var(--d, 0) * 1ms) both; }
+  .is-active .cover-title .t1, .is-active .cover-title .t2 { will-change: transform; }
+  .is-active .cover-hint { animation: fade .6s ease 2.6s both, nudgeR 1.6s ease-in-out 3.2s infinite; }
+  @keyframes nudgeR { 0%, 100% { translate: 0 0; } 50% { translate: 8px 0; } }
+  .cover-hint { display: inline-flex; align-items: center; gap: 10px; color: var(--muted); }
+  .cover-hint svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  @container (max-width: 760px) { .cover-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; } .cover-title { font-size: 64px; } .cover-date { min-width: 0; width: 100%; } }
+
+
+  /* ===== In-depth pages: denser type and the components of the report ===== */
+  body.wide .slide { padding: 32px 56px 28px; gap: 14px; }
+  .slide { gap: 14px; }
+  .headline { font: 700 clamp(23px, 2.5cqw, 32px)/1.3 var(--display); }
+  .dek { font: 400 clamp(15px, 1.4cqw, 18px)/1.5 var(--text); max-width: 100ch; }
+  .head { gap: 10px; }
+  .suggest { padding: 11px 18px; font: 600 clamp(16px, 1.45cqw, 18px)/1.45 var(--text); }
+  .sub { margin: 0; font: 700 clamp(16px, 1.45cqw, 18px)/1.3 var(--display); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .fine { margin: 0; font: 400 14px/1.55 var(--text); color: var(--muted); }
+  .plain { margin: 0; font: 600 clamp(16px, 1.5cqw, 19px)/1.5 var(--text); }
+  .two { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .eq2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .col { display: grid; gap: 10px; align-content: start; min-width: 0; }
+  .stats { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 12px; }
+  .stat { display: grid; gap: 3px; justify-items: start; align-content: center; padding: 12px 16px; border: 1px solid var(--rule); border-radius: 10px; background: var(--card); }
+  .stat .k { font: 600 clamp(14px, 1.3cqw, 16px)/1.35 var(--text); }
+  .stat .n { font: 700 clamp(30px, 3.5cqw, 46px)/1.1 var(--display); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .stat .s { font: 400 14px/1.45 var(--text); }
+  .stat.hero { background: var(--accent-deep); border-color: var(--accent-deep); color: #fff; }
+  .stat.ink { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .stat.quiet { background: var(--quiet-soft); border-color: var(--quiet); }
+  .stat.hero .tag2, .stat.ink .tag2 { background: #fff; color: var(--accent-deep); }
+  .panel > .tag2, .stat > .tag2, .col > .tag2 { justify-self: start; width: fit-content; }
+  .tag2 { display: inline-block; margin-left: 6px; padding: 0 10px 1px; border-radius: 999px; background: var(--ink); color: #fff; font: 600 12.5px/1.6 var(--text); vertical-align: middle; }
+  .panel { display: grid; gap: 8px; align-content: start; padding: 14px 18px; border: 1px solid var(--rule); border-radius: 10px; background: var(--card); }
+  .panel h3 { margin: 0; font: 700 clamp(16px, 1.45cqw, 18px)/1.3 var(--display); }
+  .notes { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; font: 400 clamp(14px, 1.3cqw, 16px)/1.5 var(--text); }
+  .notes li { position: relative; padding-left: 18px; }
+  .notes li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 7px; height: 7px; border-radius: 2px; background: var(--accent); }
+  .lg { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 0; list-style: none; font: 600 14px/1.5 var(--text); }
+  .lg li { display: inline-flex; align-items: center; gap: 7px; }
+  .lg i { display: inline-block; flex: 0 0 auto; width: 14px; height: 14px; border-radius: 4px; }
+  .lg.big { gap: 6px 28px; font-size: clamp(16px, 1.5cqw, 19px); }
+  .lg.big i { width: 18px; height: 18px; }
+  .kpis .kpi { gap: 4px; padding: 12px 16px 12px; }
+  .kpis .kpi .n { font-size: clamp(30px, 3.2cqw, 42px); }
+  .kpi .mini { align-self: stretch; justify-self: stretch; width: 100%; }
+  .kpi .mini .rhp-chart { width: 100%; }
+  /* Dots: one per swing, per rally */
+  .pic { display: grid; grid-template-columns: repeat(var(--cols, 10), minmax(0, 1fr)); gap: 9px; max-width: 520px; }
+  .pic i { aspect-ratio: 1; border-radius: 50%; background: var(--quiet); }
+  .pic i.k { background: var(--accent); } .pic i.e { background: var(--ink); } .pic i.r { background: var(--quiet); }
+  .pic i.o { background: transparent; border: 2px solid var(--ink); }
+  /* R3 and R4: the chain of a rally */
+  .chain { display: flex; align-items: stretch; gap: 8px; }
+  .step2 { flex: 1 1 0; display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--rule); background: var(--quiet-soft); }
+  .step2 .k { font: 600 14px/1.3 var(--text); }
+  .step2 .n { font: 700 clamp(22px, 2.5cqw, 32px)/1.15 var(--display); font-variant-numeric: tabular-nums; }
+  .step2.bad { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .step2.ok { background: var(--card); }
+  .arr { align-self: center; color: var(--accent-deep); font: 700 22px/1 var(--text); }
+  /* Plan */
+  .block { display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--rule); border-radius: 10px; background: var(--card); }
+  .block p { margin: 2px 0 0; font: 400 15px/1.5 var(--text); color: #34405a; }
+  .block b { font: 700 clamp(16px, 1.5cqw, 18px)/1.35 var(--text); }
+  .num { flex: 0 0 auto; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent-deep); color: #fff; font: 700 17px/1 var(--display); }
+  .prios { gap: 14px; }
+  .prio { display: grid; gap: 8px; align-content: start; padding: 12px 16px; border: 1px solid var(--rule); border-radius: 10px; background: var(--card); }
+  .prio-h { display: flex; align-items: center; gap: 10px; }
+  .prio-h h3 { margin: 0; font: 700 clamp(16px, 1.5cqw, 19px)/1.3 var(--display); }
+  .prio-ev { display: grid; gap: 2px; }
+  .prio-ev b { font: 700 clamp(16px, 1.5cqw, 19px)/1.3 var(--text); }
+  .prio dl { display: grid; grid-template-columns: 6.2em minmax(0, 1fr); gap: 3px 10px; margin: 0; font: 400 14px/1.45 var(--text); }
+  .prio dt { font-weight: 700; color: var(--accent-deep); }
+  .prio dd { margin: 0; }
+  /* Player explorer */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-width: 50px; height: 44px; padding: 0 12px; border: 1px solid var(--ink); border-radius: 999px; background: var(--card); color: var(--ink); font: 700 18px/1 var(--display); font-variant-numeric: tabular-nums; cursor: pointer; transition: background .2s, color .2s, transform .2s; }
+  .chip:hover { transform: translateY(-2px); }
+  .chip:focus-visible { outline: 3px solid var(--accent-deep); outline-offset: 2px; }
+  .chip[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .who { display: grid; gap: 12px; }
+  .who-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+  .jersey { padding: 2px 14px 3px; border-radius: 999px; background: var(--ink); color: #fff; font: 600 clamp(16px, 1.6cqw, 19px)/1.5 var(--text); }
+  .big-j { font: 700 clamp(22px, 2.4cqw, 30px)/1.3 var(--display); padding: 2px 18px 4px; }
+  .who-n { font: 400 clamp(15px, 1.4cqw, 17px)/1.3 var(--text); } .who-n b { font: 700 clamp(22px, 2.4cqw, 30px)/1 var(--display); margin-right: 4px; }
+  .skills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .skill { display: grid; gap: 4px; align-content: start; padding: 10px 14px; border: 1px solid var(--rule); border-radius: 10px; background: var(--card); }
+  .skill .k { font: 600 14px/1.3 var(--text); color: var(--accent-deep); }
+  .skill .big2 { font: 700 clamp(17px, 1.7cqw, 21px)/1.3 var(--display); }
+  .skill .s { font: 400 14px/1.4 var(--text); color: var(--muted); }
+  .skill .rhp-chart { width: 100%; }
+  .trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .note { padding: 10px 14px; border-radius: 10px; border-left: 6px solid var(--quiet); background: var(--quiet-soft); }
+  .note .k { font: 700 14px/1.3 var(--text); }
+  .note p { margin: 3px 0 0; font: 400 clamp(14px, 1.3cqw, 16px)/1.5 var(--text); }
+  .note.good { border-left-color: var(--accent); background: rgb(228 87 46 / .1); }
+  .note.dev { border-left-color: var(--ink); }
+  .note.next { border-left-color: var(--accent-deep); background: var(--card); border: 1px solid var(--rule); border-left: 6px solid var(--accent-deep); }
+  @container (max-width: 760px) {
+    .two, .eq2, .stats, .skills, .trio { grid-template-columns: minmax(0, 1fr); }
+    .chain { flex-direction: column; } .arr { transform: rotate(90deg); }
+    .pic { max-width: none; }
+  }
+
+  /* ===== Controls ===== */
+  .nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; align-items: center; justify-content: center; gap: 6px; height: calc(var(--nav) + env(safe-area-inset-bottom)); padding: 0 12px env(safe-area-inset-bottom);
+    background: rgb(246 242 233 / .94); border-top: 1px solid var(--rule); backdrop-filter: blur(6px); }
+  body.wide .nav { background: transparent; border: 0; backdrop-filter: none; }
+  .nav button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--ink); cursor: pointer; }
+  .nav button:hover { background: rgb(20 34 56 / .08); }
+  .nav button:focus-visible { outline: 2px solid var(--accent-deep); outline-offset: 2px; }
+  .nav button[disabled] { opacity: .3; cursor: default; }
+  .nav button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .nav svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .dots { display: flex; align-items: center; }
+  .dots button { width: 24px; }
+  .dots button::before { content: ""; width: 10px; height: 10px; border-radius: 999px; background: var(--quiet); transition: width .3s, background .3s; }
+  .dots button[aria-current="true"]::before { width: 26px; background: var(--accent); }
+  .count { min-width: 3.6em; text-align: center; font: 600 15px/1 var(--text); font-variant-numeric: tabular-nums; color: var(--muted); }
+  @media (max-width: 520px) { .dots button { width: 17px; } .dots button::before { width: 8px; height: 8px; } .dots button[aria-current="true"]::before { width: 18px; } .count { display: none; } }
+
+  @media print {
+    @page { size: 1280px 720px; margin: 0; }
+    body, body.wide { height: auto; overflow: visible; background: #fff; padding: 0; }
+    .nav { display: none; }
+    .stage, body.wide .stage { position: static; width: 1280px; height: auto; transform: none !important; box-shadow: none; }
+    .slide, body.wide .slide { position: relative; display: grid; visibility: visible; opacity: 1; transform: none; width: 1280px; height: 720px; min-height: 0; padding: 40px 64px 38px; break-after: page; }
+    .ball { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="stage" id="stage"><div id="deck" style="display: contents"></div></div>
+<script type="module">
+import { Chart, Plot, Bar, Tick, Label, slat, html, render, createSignal, createEffect, onCleanup, on } from "@bezda/rhp/standalone";
+
+// Tokens for rhp's blocks (plain values: a block's color cannot read page variables)
+const FONT = '"Noto Sans Thai", "Prompt", system-ui, sans-serif';
+const INK = "#142238", MUTED = "#4f5a6e", QUIET = "#c5ccd8", ACCENT = "#e4572e", DEEP = "#b23a17", RULE = "#d8d2c3";
+const THEME = { font: FONT, ink: INK, muted: MUTED, grid: RULE };
+
+// ---------- Motion helpers: t is the milliseconds since the slide opened; seg() is 0 → 1 inside [delay, delay + dur] ----------
+const DONE = 99999;
+const clamp01 = (x) => Math.min(1, Math.max(0, x));
+const outCubic = (x) => 1 - Math.pow(1 - x, 3);
+const seg = (t, delay, dur = 900) => outCubic(clamp01((t - delay) / dur));
+// A count-up for a number in a card: it ends on exactly the ledger value
+const cnt = (t, to, { dec = 0, delay = 0, dur = 1000, lead = true } = {}) => () => {
+  const s = (to * seg(t(), delay, dur)).toFixed(dec);
+  return lead ? s : s.replace(/^0\./, ".");
+};
+const suggest = (text, d) => html`<p class="suggest a-sweep" style=${"--d:" + d}><span class="arrow" aria-hidden="true">→</span><span>${text}</span></p>`;
+const Head = (kicker, title, dek) => html`
+  <header class="head">
+    ${kicker ? html`<span class="kicker a-pop" style="--d:0">${kicker}</span>` : null}
+    <h2 class="headline a-rise" style="--d:60">${title}</h2>
+    <p class="dek a-rise" style="--d:200">${dek}</p>
+  </header>`;
+const Ball = () => html`<span class="ball" aria-hidden="true"><i></i></span>`;
+
+// ---------- Reusable slats ----------
+const Split = (thickness, inset) => slat({ thickness, inset, room: { start: 2, end: 2 } }, (d) => html`
+  <div>
+    <${Bar} to=${() => d.v} color=${ACCENT} />
+    <${Bar} from=${() => d.v} to=${() => d.of} color=${QUIET} />
+  </div>`);
+const One = slat({ thickness: 28, inset: "0px", room: { start: 2, end: 2 } }, (d) => html`
+  <div><${Bar} to=${() => d.v} color=${() => d.fill} /></div>`);
+const Mini = (max, v, fill, label) => html`
+  <div class="mini">
+    <${Chart} scale=${[0, max]} ticks=${false} static=${true} label=${label} theme=${THEME}>
+      <${Plot} v=${v} fill=${[fill]}>${One}<//>
+    <//>
+  </div>`;
+
+// ---------- 00 · Cover ----------
+// Only what match.json holds is printed (team, opponent, date) plus the words for a team report. No score, no jersey numbers.
+// Add a full name, an event or a venue by filling the empty fields below; empty fields are not shown.
+const COVER = { team: "SPSM", opponent: "SRAM", date: "28 ต.ค. 2026", teamFull: "", opponentFull: "", event: "" };
+const RALLY = "M70 176 Q 180 -34 290 176 Q 400 -34 510 176 Q 400 -34 290 176 Q 180 -34 70 176";
+function S00() {
+  const line = (text, d) => (text ? html`<p class="cover-line a-rise" style=${"--d:" + d}>${text}</p>` : null);
+  return html`
+    <div class="cover-grid">
+      <div class="cover-text">
+        <span class="kicker a-pop" style="--d:0">รายงานทีม · ฉบับเจาะลึก</span>
+        <h1 class="cover-title" aria-label=${COVER.team + " พบ " + COVER.opponent}>
+          <span class="t1 a-fromL" style="--d:150">${COVER.team}</span>
+          <span class="vs a-pop" style="--d:650">พบ</span>
+          <span class="t2 a-fromR" style="--d:400">${COVER.opponent}</span>
+        </h1>
+        ${line(COVER.teamFull && COVER.opponentFull ? COVER.teamFull + " พบ " + COVER.opponentFull : "", 900)}
+        ${line(COVER.event, 1000)}
+        <p class="cover-date a-rise" style="--d:900">${COVER.date}</p>
+        <span class="cover-hint" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6" /></svg></span>
+      </div>
+      <svg class="cover-court" viewBox="0 0 580 330" aria-hidden="true">
+        <rect class="floor fadein" style="--d:200" x="40" y="60" width="500" height="230" rx="4" />
+        <rect class="half fadein" style="--d:500" x="40" y="60" width="250" height="230" />
+        <rect class="ln draw" style="--d:200" pathLength="1" x="40" y="60" width="500" height="230" rx="4" />
+        <path class="ln draw" style="--d:700" pathLength="1" d="M165 60v230M415 60v230" />
+        <path class="ln net fadein" style="--d:900" d="M290 36v278" />
+        <ellipse class="shadow" cx="290" cy="300" rx="120" ry="9" style="transform-origin: 290px 300px; animation: hop 4.4s ease-in-out infinite;" />
+        <g>
+          <g class="ballwrap">
+            <circle class="ballbody" r="14" />
+            <path class="seam" d="M-14 0Q0 -8 14 0M-9 -11Q-2 0 -9 11M9 -11Q2 0 9 11" />
+          </g>
+          <animateMotion dur="4.4s" repeatCount="indefinite" path=${RALLY} calcMode="linear" rotate="auto" />
+        </g>
+      </svg>
+    </div>`;
+}
+
+// =====================================================================================================================
+// In-depth team report: slides 1 to 19. Every number comes from the player CSV and the game report (Report A) of
+// SPSM vs SRAM, 28 Oct 2026. A value the report itself calls "calculated" carries the chip "คำนวณเอง"; a reading
+// that needs the video to confirm carries "ตีความ"; a small sample carries "ตัวอย่างน้อย". No set scores are printed.
+// =====================================================================================================================
+
+// ---------- Player data: one row per jersey number, straight from the CSV ----------
+// j jersey · ak/ae/aa attack kills/errors/attempts · sa/ace/se serve attempts/aces/errors · ra/r3/r2/r1/r0 receive
+// da/ds/de dig attempts/successes/errors · ta/as_/te set attempts/assists/errors · ba/bk/be block touches/kills/errors
+const PLAYERS = [{"j":9,"pts":8,"err":0,"ak":0,"ae":0,"aa":1,"sa":27,"ace":8,"se":0,"sp":25,"ra":0,"r3":0,"r2":0,"r1":0,"r0":0,"da":2,"ds":2,"de":0,"ta":0,"as_":0,"te":0,"ba":0,"bk":0,"be":0},{"j":13,"pts":8,"err":1,"ak":6,"ae":0,"aa":8,"sa":6,"ace":2,"se":0,"sp":5,"ra":4,"r3":3,"r2":0,"r1":0,"r0":1,"da":2,"ds":2,"de":0,"ta":0,"as_":0,"te":0,"ba":0,"bk":0,"be":0},{"j":12,"pts":6,"err":2,"ak":4,"ae":0,"aa":4,"sa":3,"ace":1,"se":1,"sp":1,"ra":0,"r3":0,"r2":0,"r1":0,"r0":0,"da":2,"ds":1,"de":1,"ta":21,"as_":13,"te":0,"ba":2,"bk":1,"be":0},{"j":7,"pts":5,"err":2,"ak":3,"ae":1,"aa":7,"sa":5,"ace":1,"se":0,"sp":4,"ra":0,"r3":0,"r2":0,"r1":0,"r0":0,"da":1,"ds":0,"de":1,"ta":0,"as_":0,"te":0,"ba":2,"bk":1,"be":0},{"j":3,"pts":2,"err":2,"ak":2,"ae":1,"aa":4,"sa":1,"ace":0,"se":0,"sp":1,"ra":6,"r3":4,"r2":1,"r1":0,"r0":1,"da":3,"ds":3,"de":0,"ta":0,"as_":0,"te":0,"ba":0,"bk":0,"be":0},{"j":8,"pts":2,"err":0,"ak":1,"ae":0,"aa":1,"sa":1,"ace":1,"se":0,"sp":1,"ra":0,"r3":0,"r2":0,"r1":0,"r0":0,"da":0,"ds":0,"de":0,"ta":0,"as_":0,"te":0,"ba":0,"bk":0,"be":0},{"j":10,"pts":2,"err":1,"ak":0,"ae":0,"aa":0,"sa":3,"ace":2,"se":1,"sp":2,"ra":0,"r3":0,"r2":0,"r1":0,"r0":0,"da":0,"ds":0,"de":0,"ta":0,"as_":0,"te":0,"ba":0,"bk":0,"be":0},{"j":18,"pts":2,"err":0,"ak":2,"ae":0,"aa":3,"sa":0,"ace":0,"se":0,"sp":0,"ra":0,"r3":0,"r2":0,"r1":0,"r0":0,"da":0,"ds":0,"de":0,"ta":0,"as_":0,"te":0,"ba":0,"bk":0,"be":0},{"j":88,"pts":2,"err":1,"ak":1,"ae":0,"aa":1,"sa":2,"ace":1,"se":1,"sp":1,"ra":1,"r3":0,"r2":1,"r1":0,"r0":0,"da":2,"ds":2,"de":0,"ta":0,"as_":0,"te":0,"ba":1,"bk":0,"be":0},{"j":11,"pts":0,"err":1,"ak":0,"ae":0,"aa":0,"sa":0,"ace":0,"se":0,"sp":0,"ra":1,"r3":1,"r2":0,"r1":0,"r0":0,"da":1,"ds":0,"de":1,"ta":0,"as_":0,"te":0,"ba":0,"bk":0,"be":0},{"j":19,"pts":0,"err":0,"ak":0,"ae":0,"aa":0,"sa":0,"ace":0,"se":0,"sp":0,"ra":0,"r3":0,"r2":0,"r1":0,"r0":0,"da":0,"ds":0,"de":0,"ta":1,"as_":1,"te":0,"ba":0,"bk":0,"be":0},{"j":22,"pts":0,"err":0,"ak":0,"ae":0,"aa":0,"sa":0,"ace":0,"se":0,"sp":0,"ra":1,"r3":0,"r2":1,"r1":0,"r0":0,"da":1,"ds":1,"de":0,"ta":0,"as_":0,"te":0,"ba":0,"bk":0,"be":0}];
+for (const p of PLAYERS) { p.touch = p.ra + p.da + p.aa + p.sa + p.ba + p.ta; p.self = p.ak + p.ace + p.bk; }
+const BYJ = [...PLAYERS].sort((a, b) => a.j - b.j); // the roster in jersey order (no ranking)
+const sum = (k) => PLAYERS.reduce((s, p) => s + p[k], 0);
+
+// ---------- Small building blocks ----------
+const CH = { // the colours of the data, from the one token set
+  good: ACCENT, strong: DEEP, watch: INK, rest: QUIET,
+};
+const Tag = (text) => html`<span class="tag2">${text}</span>`;
+const Legend = (items) => html`<ul class="lg">${items.map(([c, text]) => html`<li><i style=${"background: " + c + (c === "transparent" ? "; border: 2px solid " + INK : "")}></i>${text}</li>`)}</ul>`;
+const Stat = (label, value, sub, d, cls = "") => html`
+  <div class=${"stat a-rise " + cls} style=${"--d:" + d}><span class="k">${label}</span><b class="n">${value}</b>${sub ? html`<span class="s">${sub}</span>` : null}</div>`;
+const Panel = (title, d, ...kids) => html`<section class="panel a-rise" style=${"--d:" + d}>${title ? html`<h3>${title}</h3>` : null}${kids}</section>`;
+const Notes = (items) => html`<ul class="notes">${items.map((x) => html`<li>${x}</li>`)}</ul>`;
+const pct1 = (a, b) => ((100 * a) / b).toFixed(1);
+
+// A stacked bar chart: one row per item; each row's `v` is its segments, drawn end to end in `colors`.
+// The rows grow together, a little apart in time, from the clock t.
+function Stack({ t, rows, colors, max, thick = 44, delay = 500, stagger = 110, dur = 1000, label, nameMax = "7em" }) {
+  const S = slat({
+    thickness: thick, inset: "7px", room: "auto",
+    css: `
+      .name { font: 600 17px/1.3 ${FONT}; --rhp-label-gap: 12px; }
+      .val { font: 700 16px/1.3 ${FONT}; font-variant-numeric: tabular-nums; --rhp-label-gap: 12px; }
+      @container (max-width: 560px) { .name { max-width: ${nameMax}; white-space: normal; font-size: 14px; } .val { max-width: 7.5em; white-space: normal; font-size: 13px; } }
+    `,
+  }, (d) => html`
+    <div>
+      <${Label} edge="start" class="name">${() => d.name}<//>
+      ${colors.map((c, i) => html`<${Bar} from=${() => d.v.slice(0, i).reduce((a, b) => a + b, 0)} to=${() => d.v.slice(0, i + 1).reduce((a, b) => a + b, 0)} color=${c} />`)}
+      <${Label} edge="end" class="val">${() => d.txt}<//>
+    </div>`);
+  return html`
+    <${Chart} scale=${[0, max]} ticks=${false} static=${true} label=${label} theme=${THEME}>
+      <${Plot} name=${rows.map((r) => r.name)} txt=${rows.map((r) => r.txt || "")} v=${() => rows.map((r, j) => r.v.map((x) => x * seg(t(), delay + j * stagger, dur)))}>${S}<//>
+    <//>`;
+}
+
+// One bar per row, each its own colour (for a measure that is one number)
+function Bars({ t, rows, max, thick = 40, delay = 500, stagger = 110, dur = 1000, label, nameMax = "7em" }) {
+  const S = slat({
+    thickness: thick, inset: "7px", room: "auto",
+    css: `
+      .name { font: 600 17px/1.3 ${FONT}; --rhp-label-gap: 12px; }
+      .val { font: 700 16px/1.3 ${FONT}; font-variant-numeric: tabular-nums; --rhp-label-gap: 12px; }
+      @container (max-width: 560px) { .name { max-width: ${nameMax}; white-space: normal; font-size: 14px; } .val { max-width: 7.5em; white-space: normal; font-size: 13px; } }
+    `,
+  }, (d) => html`
+    <div>
+      <${Label} edge="start" class="name">${() => d.name}<//>
+      <${Bar} to=${() => d.v} color=${() => d.fill} />
+      <${Label} edge="end" class="val">${() => d.txt}<//>
+    </div>`);
+  return html`
+    <${Chart} scale=${[0, max]} ticks=${false} static=${true} label=${label} theme=${THEME}>
+      <${Plot} name=${rows.map((r) => r.name)} txt=${rows.map((r) => r.txt || "")} fill=${rows.map((r) => r.fill)}
+        v=${() => rows.map((r, j) => r.v * seg(t(), delay + j * stagger, dur))}>${S}<//>
+    <//>`;
+}
+
+// A bar with a reference mark across it (the usual benchmark, a target)
+function Gauge({ t, v, bench, max, fill, delay = 700, label }) {
+  const S = slat({ thickness: 30, inset: "4px", room: { start: 2, end: 2 }, css: `.mark { --rhp-tick-width: 3px; border-radius: 2px; }` }, (d) => html`
+    <div>
+      <${Bar} to=${() => d.v} color=${() => d.fill} />
+      <${Tick} at=${() => d.bench} thick="28px" color=${INK} class="mark" />
+    </div>`);
+  return html`
+    <div class="mini">
+      <${Chart} scale=${[0, max]} ticks=${false} static=${true} label=${label} theme=${THEME}>
+        <${Plot} v=${() => [v * seg(t(), delay, 1100)]} bench=${[bench]} fill=${[fill]}>${S}<//>
+      <//>
+    </div>`;
+}
+
+// A row of dots: n of them in `kinds` (k good, e error, r rest, o outline), popping in one after another
+const Dots = (kinds, d0, cols = 10) => html`
+  <div class="pic" style=${"--cols:" + cols}>${kinds.map((k, i) => html`<i class=${"a-pop " + k} style=${"--d:" + (d0 + i * 45)}></i>`)}</div>`;
+const Rep = (k, n) => Array.from({ length: n }, () => k);
+
+// ---------- 01 · The game in one view ----------
+// Report: 49 won, 16 lost, 65 rallies (calculated); ahead 47 of 63; from 20 points 9 of 11; opponent's longest run 4;
+// opening runs of 12 and 14; the biggest lead 20.
+function S01(t) {
+  return html`
+    ${Head("ภาพรวมเกม", "ทีมคุมเกมได้ตลอด และแต้มที่เสียทั้ง 16 แต้มเกิดขึ้นในช่วงที่ทีมนำอยู่แล้ว", "ทีมได้ 49 แต้ม เสีย 16 แต้ม จาก 65 แรลลีในสองเซ็ตที่แท็ก ทำแต้มติดตอนเปิดเซ็ต 12 และ 14 แต้ม และนำห่างสูงสุด 20 แต้ม")}
+    <div class="stats" style="--n:4">
+      ${Stat("ได้แต้ม", cnt(t, 49, { delay: 450 }), "", 300, "hero")}
+      ${Stat("เสียแต้ม", cnt(t, 16, { delay: 550 }), "", 420, "quiet")}
+      ${Stat("แรลลีทั้งหมด", cnt(t, 65, { delay: 650, dur: 1200 }), Tag("คำนวณเอง"), 540, "ink")}
+      ${Stat("คู่แข่งทำติดยาวสุด", cnt(t, 4, { delay: 750 }), "แต้ม", 660)}
+    </div>
+    <div class="two">
+      <div class="col a-fromL" style="--d:800">
+        <h3 class="sub">ทีมเป็นฝ่ายได้แต้มบ่อยแค่ไหน</h3>
+        ${Stack({ t, delay: 900, thick: 52, max: 100, label: "เมื่อทีมนำอยู่ได้ 47 จาก 63 แรลลี เมื่อสกอร์ถึง 20 แต้มขึ้นไปได้ 9 จาก 11 แรลลี",
+          rows: [
+            { name: "ตอนทีมนำอยู่", v: [(100 * 47) / 63, 100 - (100 * 47) / 63], txt: "75% (47 จาก 63 แรลลี)" },
+            { name: "ตอนสกอร์ถึง 20 แต้มขึ้นไป", v: [(100 * 9) / 11, 100 - (100 * 9) / 11], txt: "82% (9 จาก 11 แรลลี)" },
+          ] , colors: [ACCENT, QUIET], nameMax: "8em" })}
+        ${Legend([[ACCENT, "ทีมได้แต้ม"], [QUIET, "คู่แข่งได้แต้ม"]])}
+      </div>
+      ${Panel("อ่านตัวเลขนี้อย่างไร", 1000, Notes([
+        "ทีมนำอยู่ตลอด จึงไม่มีข้อมูลตอนตามหลังให้ดูว่าทีมรับแรงกดดันได้แค่ไหน",
+        "เอซ 16 ลูกกับความผิดพลาดของคู่แข่ง 12 ครั้ง รวมเป็น 28 จาก 49 แต้ม (57%) แต้มจำนวนมากจบโดยไม่ต้องมีแรลลียาว",
+        "ใช้บอกว่าทีมทำอะไรได้ดีในเกมนี้ แต่ยังไม่ควรเป็นฐานเทียบกับคู่แข่งที่แข็งกว่า",
+      ]), Tag("คำนวณเอง"))}
+    </div>
+    ${suggest("เก็บเกมนี้เป็นฐานเทียบ แล้วดูว่าเกมหน้าตัวเลขที่เสียลดลงหรือไม่", 1700)}`;
+}
+
+// ---------- 02 · Six numbers against the usual benchmarks ----------
+function S02(t) {
+  const K = (label, nodeVal, note, bench, tagText, gauge, d) => html`
+    <div class="stat kpi a-rise" style=${"--d:" + d}><span class="k">${label}</span><b class="n">${nodeVal}</b>${gauge}<span class="s">${bench}</span>${tagText ? Tag(tagText) : null}<span class="s">${note}</span></div>`;
+  return html`
+    ${Head("ตัวชี้วัดหลัก", "หกตัวเลขหลักผ่านเกณฑ์อ้างอิงทั่วไป ยกเว้นการได้แต้มตอนรับเสิร์ฟที่ยังไม่นิ่ง", "ขีดในแต่ละแท่งคือเกณฑ์อ้างอิงทั่วไป แท่งสีส้มคือผ่านเกณฑ์ แท่งสีกรมคือควรดูต่อ")}
+    <div class="stats kpis" style="--n:3">
+      ${K("ได้แต้มตอนเสิร์ฟ", html`<span>${cnt(t, 83.3, { dec: 1, delay: 500 })}%</span>`, "ทำแต้มได้เกือบทุกครั้งที่เสิร์ฟ (40 จาก 48)", "เกณฑ์: สูงกว่า 50% = ดี", "",
+        Gauge({ t, v: 83.3, bench: 50, max: 100, fill: ACCENT, delay: 600, label: "ได้แต้มตอนเสิร์ฟ 83.3% เทียบเกณฑ์ 50%" }), 250)}
+      ${K("ได้แต้มตอนรับเสิร์ฟ", html`<span>${cnt(t, 52.9, { dec: 1, delay: 600 })}%</span>`, "อยู่ระหว่างระดับต่ำกับพอใช้ (9 จาก 17)", "เกณฑ์: ต่ำกว่า 50% = ต่ำ, 55–65% = พอใช้", "ตัวอย่างน้อย",
+        Gauge({ t, v: 52.9, bench: 55, max: 100, fill: INK, delay: 700, label: "ได้แต้มตอนรับเสิร์ฟ 52.9% เทียบเกณฑ์พอใช้ 55%" }), 400)}
+      ${K("ผลการตีสุทธิ (Hit %)", html`<span>+</span>${cnt(t, 0.586, { dec: 3, delay: 700, lead: false })}`, "ตีได้ผลสูง จากการตี 29 ลูก", "เกณฑ์: .300 ขึ้นไป = ดี", "",
+        Gauge({ t, v: 0.586, bench: 0.3, max: 1, fill: ACCENT, delay: 800, label: "ผลการตีสุทธิ +.586 เทียบเกณฑ์ .300" }), 550)}
+      ${K("ตบลง (Kill %)", html`<span>${cnt(t, 65.5, { dec: 1, delay: 800 })}%</span>`, "ตีแล้วได้แต้มราว 2 ใน 3 ลูก (19 จาก 29)", "เกณฑ์: 45% ขึ้นไป = ดี", "",
+        Gauge({ t, v: 65.5, bench: 45, max: 100, fill: ACCENT, delay: 900, label: "ตบลง 65.5% เทียบเกณฑ์ 45%" }), 700)}
+      ${K("คะแนนรับเฉลี่ย", cnt(t, 2.31, { dec: 2, delay: 900 }), "อยู่ระดับดี จากลูกรับ 13 ลูก", "เกณฑ์: สูงกว่า 2.3 = ดี", "ตัวอย่างน้อย",
+        Gauge({ t, v: 2.31, bench: 2.3, max: 3, fill: ACCENT, delay: 1000, label: "คะแนนรับเฉลี่ย 2.31 เทียบเกณฑ์ 2.3" }), 850)}
+      ${K("เสิร์ฟเสีย", html`<span>${cnt(t, 6.3, { dec: 1, delay: 1000 })}%</span>`, "เสิร์ฟเสียน้อย (3 จาก 48)", "เกณฑ์: ต่ำกว่า 8% = ดี", "",
+        Gauge({ t, v: 6.3, bench: 8, max: 12, fill: ACCENT, delay: 1100, label: "เสิร์ฟเสีย 6.3% เทียบเกณฑ์ 8%" }), 1000)}
+    </div>
+    ${suggest("ดูต่อที่ช่วงรับเสิร์ฟ เพราะเป็นตัวเลขเดียวที่ยังไม่ผ่านเกณฑ์ชัดเจน", 1900)}`;
+}
+
+// ---------- 03 · Where the 49 points came from ----------
+function S03(t) {
+  return html`
+    ${Head("ที่มาของแต้ม", "แต้มส่วนใหญ่เป็นแต้มที่ทีมทำเอง และเอซเป็นแหล่งแต้มใหญ่เป็นอันดับสอง", "ตบลง 19 และเอซ 16 รวมกันได้ 35 จาก 49 แต้ม ส่วนแต้มฟรีจากความผิดพลาดของคู่แข่งมี 12 แต้ม")}
+    <div class="a-fromL" style="--d:350">
+      ${Stack({ t, delay: 500, thick: 84, max: 49, label: "ที่มาของแต้ม 49 แต้ม ตบลง 19 เอซ 16 บล็อก 2 ความผิดพลาดของคู่แข่ง 12",
+        rows: [{ name: "49 แต้ม", v: [19, 16, 2, 12], txt: "" }], colors: [ACCENT, DEEP, INK, QUIET] })}
+    </div>
+    <ul class="lg big">
+      <li class="a-pop" style="--d:900"><i style=${"background:" + ACCENT}></i><b>ตบลง 19</b> (39%)</li>
+      <li class="a-pop" style="--d:1020"><i style=${"background:" + DEEP}></i><b>เอซ 16</b> (33%)</li>
+      <li class="a-pop" style="--d:1140"><i style=${"background:" + INK}></i><b>บล็อกได้แต้ม 2</b> (4%)</li>
+      <li class="a-pop" style="--d:1260"><i style=${"background:" + QUIET}></i><b>คู่แข่งเสียเอง 12</b> (24%)</li>
+    </ul>
+    <div class="stats" style="--n:3">
+      ${Stat("แต้มที่ทำเอง", cnt(t, 37, { delay: 1300 }), html`<span>75.5% (ตบลง เอซ และบล็อก) ${Tag("คำนวณเอง")}</span>`, 1300, "hero")}
+      ${Stat("แต้มฟรีจากคู่แข่ง", cnt(t, 12, { delay: 1400 }), html`<span>24.5% ${Tag("คำนวณเอง")}</span>`, 1420, "quiet")}
+      ${Stat("เอซต่อลูกเสิร์ฟ", html`<span>${cnt(t, 33.3, { dec: 1, delay: 1500 })}%</span>`, html`<span>เป็นระดับที่สูงมาก ${Tag("ตีความ: คู่แข่งอาจรับเสิร์ฟไม่ดีนัก")}</span>`, 1540)}
+    </div>
+    ${suggest("รักษาเสิร์ฟเป็นอาวุธหลัก และเพิ่มทางเลือกการทำแต้มจากการตีและบล็อก", 2000)}`;
+}
+
+// ---------- 04 · Where the 16 points were lost ----------
+function S04(t) {
+  return html`
+    ${Head("แต้มที่เสีย", "แต้มที่เสียเกินครึ่งเป็นแต้มที่คู่แข่งทำเอง ส่วนที่ทีมแก้ได้เองคือ 7 แต้ม", "แต้มที่เสีย 16 แต้มแบ่งเท่ากันระหว่างช่วงรับเสิร์ฟกับช่วงเสิร์ฟ แต่ช่วงรับเสิร์ฟมีแรลลีเพียง 17")}
+    <div class="two">
+      <div class="col a-fromL" style="--d:350">
+        <h3 class="sub">แยกตามช่วง ${Tag("คำนวณเอง")}</h3>
+        ${Stack({ t, delay: 500, thick: 54, max: 16, label: "แต้มที่เสียแยกตามช่วง ช่วงรับเสิร์ฟ 8 (เสียเอง 3 คู่แข่งทำเอง 5) ช่วงเสิร์ฟ 8 (เสียเอง 4 คู่แข่งทำเอง 4) รวม 16 (เสียเอง 7 คู่แข่งทำเอง 9)",
+          rows: [
+            { name: "ช่วงรับเสิร์ฟ", v: [3, 5], txt: "8 แต้ม" },
+            { name: "ช่วงเสิร์ฟ", v: [4, 4], txt: "8 แต้ม" },
+            { name: "รวม", v: [7, 9], txt: "16 แต้ม" },
+          ], colors: [INK, QUIET] })}
+        ${Legend([[INK, "ความผิดพลาดของเราเอง (รับเสีย 2, ตีเสีย 2, เสิร์ฟเสีย 3)"], [QUIET, "คู่แข่งทำแต้มได้เอง"]])}
+      </div>
+      <div class="col a-fromR" style="--d:500">
+        <h3 class="sub">แยกตามสาเหตุ</h3>
+        ${Stack({ t, delay: 700, thick: 46, max: 9, label: "สาเหตุของแต้มที่เสีย คู่แข่งทำเอง 9 เสิร์ฟเสีย 3 ตีเสีย 2 รับเสีย 2",
+          rows: [
+            { name: "คู่แข่งทำเอง", v: [9], txt: "9 (56%)" },
+            { name: "เสิร์ฟเสีย", v: [3], txt: "3 (19%)" },
+            { name: "ตีเสีย", v: [2], txt: "2 (13%)" },
+            { name: "รับเสีย", v: [2], txt: "2 (13%)" },
+          ], colors: [INK], nameMax: "7em" })}
+        <p class="fine">คู่แข่งทำแต้มเอง 9 แต้มน่าจะรวมลูกที่ดิกไม่ติด 3 ครั้ง ${Tag("ตีความ")}</p>
+      </div>
+    </div>
+    ${Panel("", 1000, Notes([
+      "ช่วงรับเสิร์ฟเสียไป 8 จาก 17 แรลลี (47%) ส่วนช่วงเสิร์ฟเสียเพียง 8 จาก 48 แรลลี (17%) ช่วงรับเสิร์ฟจึงเสียง่ายกว่ามาก",
+    ]))}
+    ${suggest("แก้ความผิดพลาดของเราเอง 7 แต้มก่อน แล้วค่อยดูป้องกันลูกที่คู่แข่งทำเอง", 1700)}`;
+}
+
+// ---------- 05 · Serving phase vs receiving phase ----------
+function S05(t) {
+  return html`
+    ${Head("เสิร์ฟกับรับเสิร์ฟ", "ทีมชนะด้วยช่วงเสิร์ฟ ส่วนช่วงรับเสิร์ฟยังเสียแต้มเกือบครึ่ง", "ความยาวแท่งคือจำนวนแรลลีของแต่ละช่วง ช่วงเสิร์ฟมี 48 แรลลี ช่วงรับเสิร์ฟมี 17 แรลลี")}
+    <div class="a-fromL" style="--d:350">
+      ${Stack({ t, delay: 500, thick: 76, max: 48, label: "ช่วงเสิร์ฟ 48 แรลลี ได้ 40 เสีย 8 ช่วงรับเสิร์ฟ 17 แรลลี ได้ 9 เสีย 8",
+        rows: [
+          { name: "ช่วงเสิร์ฟ (48 แรลลี)", v: [40, 8], txt: "ได้ 40 · เสีย 8 (17%)" },
+          { name: "ช่วงรับเสิร์ฟ (17 แรลลี)", v: [9, 8], txt: "ได้ 9 · เสีย 8 (47%)" },
+        ], colors: [ACCENT, INK], stagger: 300, nameMax: "8em" })}
+    </div>
+    ${Legend([[ACCENT, "ทีมได้แต้ม"], [INK, "ทีมเสียแต้ม"]])}
+    <div class="stats" style="--n:3">
+      ${Stat("ได้แต้มตอนเสิร์ฟ", html`<span>${cnt(t, 83.3, { dec: 1, delay: 900 })}%</span>`, "คู่แข่งเอาแต้มคืนได้เพียง 8 ครั้ง", 900, "hero")}
+      ${Stat("ได้แต้มตอนรับเสิร์ฟ", html`<span>${cnt(t, 52.9, { dec: 1, delay: 1000 })}%</span>`, html`<span>ตัวอย่างเพียง 17 แรลลี ${Tag("สัญญาณ")}</span>`, 1020, "ink")}
+      ${Stat("ตีลูกแรกหลังรับ", html`<span>${cnt(t, 62.5, { dec: 1, delay: 1100 })}%</span>`, html`<span>ตบลง 5 จาก 8 ลูก ผลการตีสุทธิ +.500 ${Tag("คำนวณเอง")}</span>`, 1140)}
+    </div>
+    ${suggest("ถ้าจะซ้อมเพิ่มเวลาให้ช่วงรับเสิร์ฟ เพราะเป็นช่วงที่เสียแต้มง่ายที่สุด", 1800)}`;
+}
+
+// ---------- 06 · Rotations: where the points were lost ----------
+// Rotation tab: sideout won/of, serving won/of per R1 to R6. Lost on receive = of - won; lost on serve = of - won.
+const ROT = [
+  { r: "R1", so: [2, 2], sv: [15, 16], pr: 2.5, prn: 2, hit: 0.889, hk: [8, 9] },
+  { r: "R2", so: [2, 4], sv: [11, 13], pr: 3.0, prn: 3, hit: 0.444, hk: [4, 9] },
+  { r: "R3", so: [2, 5], sv: [6, 8], pr: 0.7, prn: 3, hit: 0.4, hk: [3, 5] },
+  { r: "R4", so: [1, 4], sv: [4, 5], pr: 2.8, prn: 4, hit: 0.25, hk: [2, 4] },
+  { r: "R5", so: [1, 1], sv: [1, 2], pr: null, prn: 0, hit: null, hk: [0, 0] },
+  { r: "R6", so: [1, 1], sv: [3, 4], pr: 3.0, prn: 1, hit: 1.0, hk: [2, 2] },
+];
+function S06(t) {
+  return html`
+    ${Head("โรเตชัน", "แต้มที่เสียตอนรับเสิร์ฟทั้ง 8 แต้มอยู่ใน R2, R3 และ R4", "R2, R3 และ R4 ได้แต้มตอนรับเสิร์ฟ 5 จาก 13 แรลลี ส่วน R1, R5 และ R6 ได้ครบ 4 จาก 4 แต่ตัวอย่างต่อโรเตชันมีเพียง 1 ถึง 5 แรลลี")}
+    <div class="eq2">
+      <div class="col a-fromL" style="--d:350">
+        <h3 class="sub">แต้มที่เสียในแต่ละโรเตชัน</h3>
+        ${Stack({ t, delay: 500, thick: 40, max: 5, label: "แต้มที่เสียต่อโรเตชัน แยกตอนรับเสิร์ฟและตอนเสิร์ฟ",
+          rows: ROT.map((x) => ({ name: x.r, v: [x.so[1] - x.so[0], x.sv[1] - x.sv[0]], txt: `เสีย ${x.so[1] - x.so[0] + x.sv[1] - x.sv[0]}` })), colors: [INK, ACCENT], nameMax: "3em" })}
+        ${Legend([[INK, "เสียตอนรับเสิร์ฟ"], [ACCENT, "เสียตอนเสิร์ฟ"]])}
+      </div>
+      <div class="col a-fromR" style="--d:500">
+        <h3 class="sub">ได้แต้มตอนรับเสิร์ฟ (ความยาวแท่ง = จำนวนแรลลี)</h3>
+        ${Stack({ t, delay: 700, thick: 40, max: 5, label: "ได้แต้มตอนรับเสิร์ฟต่อโรเตชัน",
+          rows: ROT.map((x) => ({ name: x.r, v: [x.so[0], x.so[1] - x.so[0]], txt: `${x.so[0]} จาก ${x.so[1]}` })), colors: [ACCENT, QUIET], nameMax: "3em" })}
+        ${Legend([[ACCENT, "ได้แต้ม"], [QUIET, "เสียแต้ม"]])}
+      </div>
+    </div>
+    ${Panel("", 1100, Notes([
+      "R1 ได้แต้ม 17 จาก 18 แรลลีของโรเตชันนี้ ส่วน R3 เสีย 5 จาก 13 แรลลี และ R4 เสีย 4 จาก 9 แรลลี (นับจากแรลลีตอนรับเสิร์ฟรวมตอนเสิร์ฟของแต่ละโรเตชัน)",
+    ]), Tag("ตีความ"))}
+    ${suggest("ตัวอย่างต่อโรเตชันน้อย ใช้เป็นสัญญาณให้เปิดวิดีโอ ไม่ใช่ข้อสรุปว่าโรเตชันไหนเล่นไม่ได้", 1800)}`;
+}
+
+// ---------- 07 · Rotations: pass and attack quality ----------
+function S07(t) {
+  const hi = (r) => (r === "R3" || r === "R4" ? ACCENT : QUIET);
+  return html`
+    ${Head("โรเตชัน", "R3 รับรั่ว ส่วน R4 รับได้ดีแต่เอาแต้มกลับมาไม่ได้ สองโรเตชันนี้ต้องแก้คนละจุด", "R3 เสียตั้งแต่ลูกรับ ส่วน R4 รับได้ 2.8 แต่ตีได้ผลต่ำสุดของทั้งเกม")}
+    <div class="eq2">
+      <div class="col a-fromL" style="--d:350">
+        <h3 class="sub">คะแนนรับเฉลี่ย (เต็ม 3) · จำนวนลูกรับ</h3>
+        ${Bars({ t, delay: 500, thick: 42, max: 3, label: "คะแนนรับเฉลี่ยต่อโรเตชัน",
+          rows: ROT.map((x) => ({ name: x.r, v: x.pr || 0, fill: hi(x.r), txt: x.pr === null ? "ไม่มีลูกรับ" : `${x.pr.toFixed(1)} (${x.prn} ลูก)` })), nameMax: "3em" })}
+      </div>
+      <div class="col a-fromR" style="--d:500">
+        <h3 class="sub">ผลการตีสุทธิ (Hit %) · ตบลงจากการตี</h3>
+        ${Bars({ t, delay: 700, thick: 42, max: 1, label: "ผลการตีสุทธิต่อโรเตชัน",
+          rows: ROT.map((x) => ({ name: x.r, v: x.hit === null ? 0 : x.hit, fill: hi(x.r), txt: x.hit === null ? "ไม่มีการตี" : `${x.hit < 1 ? "+" + x.hit.toFixed(3).replace(/^0/, "") : "+1.000"} (${x.hk[0]} จาก ${x.hk[1]})` })), nameMax: "3em" })}
+      </div>
+    </div>
+    ${Legend([[ACCENT, "R3 และ R4 (โรเตชันที่ต้องดู)"], [QUIET, "โรเตชันอื่น"]])}
+    <p class="fine a-rise" style="--d:1200">คะแนนรับของ R3 คือ 0.7 จากลูกรับ 3 ลูก ซึ่งย้อนคำนวณได้ว่าเป็นลูกคะแนน 0 สองลูกกับคะแนน 2 หนึ่งลูก ${Tag("คำนวณเอง")}</p>
+    ${suggest("เปิดวิดีโอ R3 ดูลูกรับ และ R4 ดูการเซ็ตกับลูกแรกที่ตี", 1800)}`;
+}
+
+// ---------- 08 · R3 and R4 side by side ----------
+function S08(t) {
+  const Step = (label, value, state, d) => html`<div class=${"step2 a-rise " + state} style=${"--d:" + d}><span class="k">${label}</span><b class="n">${value}</b></div>`;
+  const Arrow = (d) => html`<span class="arr a-pop" style=${"--d:" + d} aria-hidden="true">→</span>`;
+  return html`
+    ${Head("เจาะลึก R3 และ R4", "สองโรเตชันนี้เสียรวม 9 จาก 16 แต้ม แต่ต้นเหตุอยู่คนละจุดของแรลลี", "ดูตามลำดับของแรลลี: ลูกรับ → การตี → ได้แต้มกลับมาหรือไม่ (สีกรม = จุดที่ติด)")}
+    <div class="eq2">
+      ${Panel("R3 · เสีย 5 แต้ม · รั่วที่ลูกรับ", 350,
+        html`<div class="chain">${Step("ลูกรับ", "0.7", "bad", 550)}${Arrow(700)}${Step("ตบลง", "3 จาก 5", "ok", 800)}${Arrow(950)}${Step("ได้แต้มตอนรับ", "2 จาก 5", "bad", 1050)}</div>`,
+        Notes([
+          "ลูกรับเฉลี่ย 0.7 จาก 3 ลูก มีลูกคะแนน 0 สองลูก ซึ่งเป็นลูกรับเสียทั้งสองลูกของทั้งเกม",
+          "ตี 5 ลูก ตบลง 3 ตีเสีย 1 (ผลการตีสุทธิ +.400)",
+        ]), Tag("สัญญาณ"))}
+      ${Panel("R4 · เสีย 4 แต้ม · รับได้แต่เอาแต้มคืนไม่ได้", 500,
+        html`<div class="chain">${Step("ลูกรับ", "2.8", "ok", 700)}${Arrow(850)}${Step("ตบลง", "2 จาก 4", "bad", 950)}${Arrow(1100)}${Step("ได้แต้มตอนรับ", "1 จาก 4", "bad", 1200)}</div>`,
+        Notes([
+          "ลูกรับเฉลี่ย 2.8 จาก 4 ลูก ถือว่าดี แต่ได้แต้มกลับมาเพียง 1 จาก 4 แรลลี",
+          "ตี 4 ลูก ตบลง 2 ตีเสีย 1 (ผลการตีสุทธิ +.250)",
+          "ต้นเหตุน่าจะอยู่หลังลูกรับ คือการเซ็ตและการตีลูกแรก ไม่ใช่การรับ",
+        ]), Tag("ตีความ จากตัวอย่าง 4 แรลลี"))}
+    </div>
+    ${Panel("", 1300, html`<p class="plain">ทั้งทีมมีลูกรับคะแนน 0 เพียง 2 ลูกตลอดเกม และทั้งสองลูกอยู่ใน R3 แปลว่านอก R3 ทีมไม่มีลูกรับคะแนน 0 เลย</p>`, Tag("คำนวณเอง จากคะแนนรับรายโรเตชัน"))}
+    ${suggest("ซ้อมรับเสิร์ฟของ R3 และ R4 แล้วต่อด้วยการตีลูกแรกทันที เปิดวิดีโอประกอบ", 1900)}`;
+}
+
+// ---------- 09 · Attack overview ----------
+function S09(t) {
+  return html`
+    ${Head("การรุก", "การรุกตบลงได้ 2 ใน 3 ลูก และตีเสียเพียง 2 ลูกจาก 29 ลูก", "ลูกที่ตีไม่ได้แต้มและไม่เสียอีก 8 ลูกคือลูกที่แรลลีเล่นต่อ จึงไม่นับเป็นข้อเสีย")}
+    <div class="two">
+      <div class="col a-fromL" style="--d:350">
+        <h3 class="sub">การตี 29 ลูก ลูกละหนึ่งจุด</h3>
+        ${Dots([...Rep("k", 19), ...Rep("e", 2), ...Rep("r", 8)], 500, 10)}
+        ${Legend([[ACCENT, "ตบลง 19"], [INK, "ตีเสีย 2"], [QUIET, "แรลลีเล่นต่อ 8"]])}
+        <p class="fine">แรลลีเล่นต่อ 8 ลูกคือ 29 − 19 − 2 ${Tag("คำนวณเอง")}</p>
+      </div>
+      <div class="col">
+        <div class="stats" style="--n:2">
+          ${Stat("ตบลง", html`<span>${cnt(t, 65.5, { dec: 1, delay: 900 })}%</span>`, "19 จาก 29", 900, "hero")}
+          ${Stat("ตีเสีย", html`<span>${cnt(t, 6.9, { dec: 1, delay: 1000 })}%</span>`, "2 จาก 29", 1020, "quiet")}
+        </div>
+        ${Panel("ตีตอนระบบดี กับตอนเสียระบบ", 1100, Notes([
+          "ระบบดี (In-system) ตี 27 ลูก ตบลง 18 ผลการตีสุทธิ +.593",
+          "เสียระบบ (Out-of-system) ตี 2 ลูก ตบลง 1 (+.500) ตัวอย่างน้อยมาก",
+        ]), Tag("ตัวอย่างน้อย"))}
+      </div>
+    </div>
+    ${suggest("ยังไม่รู้ว่าทีมตีลูกยากได้ผลแค่ไหน ควรจัดซ้อมตีลูกที่รับไม่ดีให้มีตัวอย่าง", 1700)}`;
+}
+
+// ---------- 10 · Who hit ----------
+function S10(t) {
+  const H = PLAYERS.filter((p) => p.aa > 0).sort((a, b) => b.aa - a.aa || a.j - b.j);
+  const hitting = (p) => ((p.ak - p.ae) / p.aa);
+  const fmt = (v) => (v < 0 ? "−" : "+") + Math.abs(v).toFixed(3).replace(/^0/, "").replace(/^1\.000$/, "1.000");
+  return html`
+    ${Head("การรุก · รายเบอร์", "เบอร์ 13 และเบอร์ 7 รับภาระการตีรวม 15 จาก 29 ลูก ส่วนเบอร์อื่นตีไม่เกิน 4 ลูก", "เรียงตามจำนวนลูกที่ตี (ภาระการตี) ไม่ใช่ลำดับฝีมือ ผู้ตีส่วนใหญ่มีตัวอย่างไม่เกิน 8 ลูก")}
+    <div class="a-fromL" style="--d:350">
+      ${Stack({ t, delay: 500, thick: 32, max: 8, label: "การตีรายเบอร์ ตบลง ตีเสีย และลูกที่เล่นต่อ",
+        rows: H.map((p) => ({ name: `เบอร์ ${p.j}`, v: [p.ak, p.ae, p.aa - p.ak - p.ae], txt: `ตบลง ${p.ak} จาก ${p.aa} · ${fmt(hitting(p))}` })),
+        colors: [ACCENT, INK, QUIET], nameMax: "5em" })}
+    </div>
+    ${Legend([[ACCENT, "ตบลง"], [INK, "ตีเสีย"], [QUIET, "แรลลีเล่นต่อ"]])}
+    <div class="stats" style="--n:3">
+      ${Stat("เบอร์ 13 + เบอร์ 7", html`<span>${cnt(t, 52, { delay: 1000 })}%</span>`, html`<span>15 จาก 29 ลูก ${Tag("คำนวณเอง")}</span>`, 1000)}
+      ${Stat("เบอร์ 12 จัดบอล", cnt(t, 21, { delay: 1100 }), "ครั้ง ได้แอสซิสต์ 13 ไม่มีเซ็ตเสีย", 1120)}
+      ${Stat("ตบลงที่มีแอสซิสต์ จากตบลงทั้งหมด", html`<span>${cnt(t, 14, { delay: 1200 })} จาก 19</span>`, html`<span>เบอร์ 12 + เบอร์ 19 ${Tag("คำนวณเอง")}</span>`, 1240)}
+    </div>
+    ${suggest("กระจายลูกให้ผู้ตีคนอื่นได้ตีเพิ่ม และซ้อมเลือกทางตีเมื่อมีบล็อกขวาง", 1900)}`;
+}
+
+// ---------- 11 · First ball and transition ----------
+function S11(t) {
+  return html`
+    ${Head("การรุก · ลูกแรกกับตีหลังดิก", "ตีลูกแรกหลังรับได้ผลเท่ากับตีหลังดิก แต่ 9 ใน 17 แรลลีรับเสิร์ฟจบโดยไม่ได้ตี", "ลูกแรกหลังรับและการตีหลังดิกต่างก็ตบลง 5 จาก 8 ลูก (62.5%) ปัญหาคือจำนวนครั้งที่ได้ตีลูกแรกน้อย ไม่ใช่คุณภาพ")}
+    <div class="two">
+      <div class="col a-fromL" style="--d:350">
+        <h3 class="sub">ผลการตีแยกตามสถานการณ์</h3>
+        ${Stack({ t, delay: 500, thick: 52, max: 13, label: "ลูกแรกหลังรับตี 8 ตบลง 5 ตีเสีย 1 ตีต่อ 2 ตีหลังดิก 8 ตบลง 5 ลูกที่เหลือ 13 ตบลง 9",
+          rows: [
+            { name: "ลูกแรกหลังรับ (8)", v: [5, 1, 2], txt: "ตบลง 5" },
+            { name: "ตีหลังดิก (8)", v: [5, 0, 3], txt: "ตบลง 5" },
+            { name: "ลูกที่เหลือ (13)", v: [9, 0, 4], txt: "ตบลง 9" },
+          ], colors: [ACCENT, INK, QUIET], stagger: 200, nameMax: "7em" })}
+        ${Legend([[ACCENT, "ตบลง"], [INK, "ตีเสีย"], [QUIET, "ไม่ได้แต้ม"]])}
+        <p class="fine">รายงานแยกตีเสียเฉพาะลูกแรกหลังรับ ส่วนลูกที่เหลือ 13 ลูกคิดโดยสมมติว่าสามกลุ่มไม่ทับกัน ${Tag("คำนวณเอง")} ส่วนใหญ่น่าจะเป็นลูกที่คู่แข่งส่งข้ามมาเบา ๆ ${Tag("ตีความ")}</p>
+      </div>
+      <div class="col a-fromR" style="--d:500">
+        <h3 class="sub">17 แรลลีรับเสิร์ฟ ได้ตีลูกแรกกี่แรลลี</h3>
+        ${Dots([...Rep("k", 5), ...Rep("e", 1), ...Rep("r", 2), ...Rep("o", 9)], 900, 6)}
+        ${Legend([[ACCENT, "ตีลูกแรกแล้วตบลง 5"], [INK, "ตีเสีย 1"], [QUIET, "ตีต่อ 2"], ["transparent", "จบโดยไม่มีการตี 9"]])}
+        ${Stat("ตบลงทันทีหลังรับ (FBSO)", html`<span>${cnt(t, 29.4, { dec: 1, delay: 1300 })}%</span>`, "5 จาก 17 แรลลี", 1300, "hero")}
+      </div>
+    </div>
+    ${suggest("ซ้อมให้ลูกรับไปถึงมือเซ็ตแล้วได้ตีลูกแรกบ่อยขึ้น", 1900)}`;
+}
+
+// ---------- 12 · Servers ----------
+function S12(t) {
+  const SV = PLAYERS.filter((p) => p.sa > 0).sort((a, b) => b.sa - a.sa || a.j - b.j);
+  return html`
+    ${Head("เสิร์ฟ · รายเบอร์", "เสิร์ฟคืออาวุธหลัก: เบอร์ 9 เสิร์ฟ 27 ครั้งไม่เสียเลย ส่วนผู้เสิร์ฟที่ลงน้อยยังเสียอยู่", "ทีมเสิร์ฟ 48 ครั้ง ลงสนาม 45 ครั้ง เสีย 3 ครั้ง (6.3%) ได้เอซ 16 ลูก (33.3%) และได้แต้มตอนเสิร์ฟ 40 แต้ม")}
+    <div class="two">
+      <div class="col a-fromL" style="--d:350">
+        ${Stack({ t, delay: 500, thick: 38, max: 27, label: "การเสิร์ฟรายเบอร์ เอซ ลูกที่ลงสนามไม่ได้เอซ และเสิร์ฟเสีย",
+          rows: SV.map((p) => ({ name: `เบอร์ ${p.j}`, v: [p.ace, p.sa - p.ace - p.se, p.se], txt: `เสิร์ฟ ${p.sa} · เอซ ${p.ace} · เสีย ${p.se}` })),
+          colors: [ACCENT, QUIET, INK], nameMax: "5em", stagger: 90 })}
+        ${Legend([[ACCENT, "เอซ"], [QUIET, "ลงสนาม ไม่ได้เอซ"], [INK, "เสิร์ฟเสีย"]])}
+      </div>
+      <div class="col">
+        ${Stat("เบอร์ 9 เสิร์ฟ", html`<span>${cnt(t, 56, { delay: 900 })}%</span>`, html`<span>ของลูกเสิร์ฟทีม เอซ 29.6% ไม่เสียเลย ${Tag("คำนวณเอง")}</span>`, 900, "hero")}
+        ${Stat("ผู้เสิร์ฟสามคนที่ลงน้อย", html`<span>3 จาก 8</span>`, html`<span>เบอร์ 12, 10 และ 88 เสิร์ฟเสีย (37.5%) ส่วนผู้เสิร์ฟคนอื่นเสิร์ฟ 40 ครั้งไม่เสียเลย ${Tag("ตัวอย่างน้อย")}</span>`, 1050, "ink")}
+      </div>
+    </div>
+    ${suggest("ซ้อมเสิร์ฟเข้าโซนเป้าหมายเป็นชุด ชุดละ 10 ลูก ให้ผู้เสิร์ฟที่ลงน้อยได้เสิร์ฟมากขึ้น", 1800)}`;
+}
+
+// ---------- 13 · Receiving ----------
+function S13(t) {
+  const RC = [...PLAYERS.filter((p) => p.ra > 0)].sort((a, b) => b.ra - a.ra || a.j - b.j);
+  const avg = (p) => ((3 * p.r3 + 2 * p.r2 + p.r1) / p.ra).toFixed(2);
+  return html`
+    ${Head("รับเสิร์ฟ", "ลูกรับดี 11 จาก 13 ลูก และลูกรับเสียทั้งสองลูกเกิดใน R3", "คะแนนรับเฉลี่ย 2.31 อยู่ระดับดี แต่ลูกรับที่แท็กมีเพียง 13 ลูก จึงยังบอกไม่ได้ว่าถ้าเจอเสิร์ฟที่แรงกว่านี้ทีมจะรับได้ดีแค่ไหน")}
+    <div class="two">
+      <div class="col a-fromL" style="--d:350">
+        ${Stack({ t, delay: 500, thick: 46, max: 13, label: "คุณภาพลูกรับรายเบอร์และทั้งทีม",
+          rows: [...RC.map((p) => ({ name: `เบอร์ ${p.j}`, v: [p.r3, p.r2, p.r1, p.r0], txt: `${p.ra} ลูก · เฉลี่ย ${avg(p)}` })),
+            { name: "ทั้งทีม", v: [8, 3, 0, 2], txt: "13 ลูก · เฉลี่ย 2.31" }],
+          colors: [ACCENT, DEEP, QUIET, INK], nameMax: "5em", stagger: 120 })}
+        ${Legend([[ACCENT, "คะแนน 3"], [DEEP, "คะแนน 2"], [QUIET, "คะแนน 1"], [INK, "คะแนน 0"]])}
+      </div>
+      <div class="col">
+        ${Stat("รับได้ดี (คะแนน 3 และ 2)", html`<span>${cnt(t, 84.6, { dec: 1, delay: 900 })}%</span>`, "11 จาก 13 ลูก", 900, "hero")}
+        ${Stat("เบอร์ 3 รับ", html`<span>${cnt(t, 46, { delay: 1000 })}%</span>`, html`<span>ของลูกรับทั้งทีม (6 ลูก) ${Tag("คำนวณเอง")}</span>`, 1020)}
+        ${Panel("", 1150, Notes(["ลูกรับคะแนน 0 ทั้งสองลูกอยู่ใน R3 เจ้าของลูกคะแนน 0 คือเบอร์ 3 และเบอร์ 13 คนละหนึ่งลูก จากตัวอย่างเล็ก จึงยังไม่ควรสรุปรายคน"]), Tag("ตัวอย่างน้อย"))}
+      </div>
+    </div>
+    ${suggest("ซ้อมรับเสิร์ฟที่แรงและมีทิศทางหลากหลาย เพื่อเก็บตัวอย่างลูกยากให้มากพอ", 1800)}`;
+}
+
+// ---------- 14 · Defense ----------
+function S14(t) {
+  const DG = PLAYERS.filter((p) => p.da > 0).sort((a, b) => b.ds - a.ds || a.de - b.de || a.j - b.j);
+  return html`
+    ${Head("การป้องกัน", "ลูกที่รับขึ้นแล้วทีมมักจบแต้มได้ ส่วนจุดที่ต้องดูคือลูกที่รับไม่ขึ้น 3 ลูก", "ลงรับ 14 ครั้ง รับขึ้น 11 (78.6%) ชนะแรลลีต่อ 8 ครั้ง (72.7%) และตีโต้ได้แต้ม 5 จาก 8 (62.5%)")}
+    <div class="eq2">
+      <div class="col a-fromL" style="--d:350">
+        <h3 class="sub">จากลูกดิกไปถึงแต้ม</h3>
+        ${Stack({ t, delay: 500, thick: 44, max: 14, label: "ลงรับ 14 รับขึ้น 11 เสีย 3 ชนะแรลลีต่อ 8 ตีโต้ 8 ได้แต้ม 5",
+          rows: [
+            { name: "ลงรับ 14", v: [11, 3], txt: "รับขึ้น 11 · เสีย 3" },
+            { name: "รับขึ้น 11", v: [8, 3], txt: "ชนะแรลลีต่อ 8" },
+            { name: "ตีโต้ 8", v: [5, 3], txt: "ได้แต้ม 5" },
+          ], colors: [ACCENT, INK], stagger: 220, nameMax: "6em" })}
+        ${Legend([[ACCENT, "สำเร็จ / ได้แต้ม"], [INK, "ไม่สำเร็จ / ไม่ได้แต้ม"]])}
+        <div class="stats" style="--n:2">
+          ${Stat("ขึ้นบล็อกสัมผัสบอล", html`<span>${cnt(t, 5, { delay: 1100 })} ครั้ง</span>`, "สกัดเป็นแต้ม 2 (40.0%) บล็อกเสีย 0", 1100)}
+          ${Stat("แต้มจากบล็อก", html`<span>4.1%</span>`, html`<span>ของ 49 แต้ม ${Tag("คำนวณเอง")}</span>`, 1220, "quiet")}
+        </div>
+      </div>
+      <div class="col a-fromR" style="--d:500">
+        <h3 class="sub">ลูกดิกรายเบอร์</h3>
+        ${Stack({ t, delay: 700, thick: 34, max: 3, label: "ลูกดิกรายเบอร์ สำเร็จและเสีย",
+          rows: DG.map((p) => ({ name: `เบอร์ ${p.j}`, v: [p.ds, p.de], txt: `สำเร็จ ${p.ds}${p.de ? ` · เสีย ${p.de}` : ""}` })), colors: [ACCENT, INK], nameMax: "5em", stagger: 90 })}
+        <p class="fine">ลูกดิกกระจายอยู่กับผู้เล่น 8 คน ดิกเสีย 3 ลูกเกิดกับเบอร์ 12, 7 และ 11 คนละ 1 ลูก บล็อกสกัดเป็นแต้มได้ 1 ครั้งทั้งเบอร์ 12 และเบอร์ 7 ลูกดิกต่อคนมีเพียง 1 ถึง 3 ครั้ง จึงเป็นสัญญาณให้จับตา ${Tag("ตัวอย่างน้อย")}</p>
+      </div>
+    </div>
+    ${suggest("ซ้อมป้องกันลูกตีของคู่แข่ง และซ้อมขึ้นบล็อกให้สัมผัสบอลมากขึ้น", 1800)}`;
+}
+
+// ---------- 15 · Who scored ----------
+function S15(t) {
+  return html`
+    ${Head("ผู้เล่นรายเบอร์", "แต้มที่ทำเองมาจากผู้เล่นสี่คนเป็นหลัก ส่วนที่เหลือลงเล่นหรือแตะบอลน้อยมาก", "เบอร์ 9, 13, 12 และ 7 ทำแต้มเองรวม 27 จาก 37 แต้ม แต้มที่คู่แข่งเสียให้ 12 แต้มไม่นับเป็นของใคร เรียงตามเบอร์เสื้อ ไม่ใช่ลำดับฝีมือ")}
+    <div class="two">
+      <div class="col a-fromL" style="--d:350">
+        ${Stack({ t, delay: 500, thick: 30, max: 8, label: "แต้มที่ทำเองรายเบอร์ แยกจากตบลง เอซ และบล็อก",
+          rows: BYJ.map((p) => ({ name: `เบอร์ ${p.j}`, v: [p.ak, p.ace, p.bk], txt: `${p.self} แต้ม · แตะบอล ${p.touch}` })),
+          colors: [ACCENT, DEEP, INK], nameMax: "5em", stagger: 70 })}
+        ${Legend([[ACCENT, "ตบลง"], [DEEP, "เอซ"], [INK, "บล็อกได้แต้ม"]])}
+      </div>
+      <div class="col">
+        ${Stat("สี่เบอร์ทำเอง", html`<span>${cnt(t, 27, { delay: 900 })} จาก 37</span>`, html`<span>เบอร์ 9, 13, 12 และ 7 ${Tag("คำนวณเอง")}</span>`, 900, "hero")}
+        ${Stat("แตะบอลรวมทั้งทีม", cnt(t, 131, { delay: 1000, dur: 1300 }), html`<span>ครั้ง นับจากรับ ดิก ตี เสิร์ฟ บล็อก และเซ็ต ${Tag("คำนวณเอง")}</span>`, 1020)}
+        ${Stat("แตะบอลมากที่สุด", html`<span>เบอร์ 12 · 32</span>`, "รองลงมาเบอร์ 9 (30) และเบอร์ 13 (20)", 1140, "quiet")}
+      </div>
+    </div>
+    ${suggest("ตัวเลขรายเบอร์เป็นสัญญาณสำหรับวางแผนซ้อม ไม่ใช่การตัดสินฝีมือ", 1800)}`;
+}
+
+// ---------- 16 · Player explorer (choose a jersey number) ----------
+const NOTES = {
+  9: { good: "เสิร์ฟ 27 ครั้งไม่เสียเลย ได้เอซ 8 ลูก", dev: "ตีเพียง 1 ครั้ง ข้อมูลด้านรุกยังไม่พอ และภาระเสิร์ฟสูงมาก (27 ครั้ง)", next: "ซ้อมเสิร์ฟต่อเนื่องในสภาพเหนื่อย และหาผู้เสิร์ฟอีกคนมาแบ่งภาระในจังหวะที่จำเป็น" },
+  13: { good: "ตี 8 ครั้งได้ 6 แต้มโดยไม่เสีย และรับเสิร์ฟ ดิก และเสิร์ฟได้หลายอย่าง", dev: "มีลูกรับคะแนน 0 จำนวน 1 ลูกจากการรับ 4 ลูก", next: "ซ้อมรับเสิร์ฟต่อเนื่อง และฝึกเสิร์ฟให้หลากหลาย" },
+  12: { good: "จัดบอล 21 ครั้ง ได้แอสซิสต์ 13 ลูกโดยไม่เซตเสีย และตีได้ 4 แต้มจาก 4 ครั้ง", dev: "เสิร์ฟเสีย 1 จาก 3 ครั้ง และดิกเสีย 1 จาก 2 ครั้ง", next: "ซ้อมเสิร์ฟเข้าโซนเป้าหมายและซ้อมดิก ควรดูเพิ่มในเกมถัดไปก่อนสรุป" },
+  7: { good: "เสิร์ฟ 5 ครั้งไม่เสีย ได้เอซ 1 ลูกและบล็อกสกัดได้ 1 ครั้ง", dev: "ตีได้แต้ม 3 จาก 7 ครั้ง ตีเสีย 1 ครั้ง และดิกเสีย 1 ครั้ง", next: "ซ้อมเลือกทางตีเมื่อมีบล็อกขวาง" },
+  3: { good: "รับเสิร์ฟ 6 ลูกได้คะแนนเฉลี่ย 2.33 และดิกสำเร็จ 3 จาก 3 ลูก", dev: "ตีเสีย 1 จาก 4 ครั้ง และมีลูกรับคะแนน 0 จำนวน 1 ลูก", next: "ซ้อมรับต่อเนื่องและซ้อมเลือกตีลูกยากให้ปลอดภัยขึ้น" },
+  88: { good: "ได้เอซ 1 ลูก และดิกสำเร็จ 2 จาก 2 ลูก", dev: "เสิร์ฟเสีย 1 ครั้งจากการเสิร์ฟ 2 ครั้ง", next: "ให้เสิร์ฟซ้อมเพิ่มในชุดเสิร์ฟเข้าโซน เพื่อเก็บตัวอย่างให้มากพอ" },
+  10: { good: "ได้เอซ 2 ลูกจากการเสิร์ฟ 3 ครั้ง", dev: "เสิร์ฟเสีย 1 ครั้งจากการเสิร์ฟ 3 ครั้ง", next: "ให้เสิร์ฟซ้อมเพิ่มในชุดเสิร์ฟเข้าโซน เพื่อเก็บตัวอย่างให้มากพอ" },
+  8: { good: "ทำแต้มได้ 2 แต้มจากการแตะบอล 2 ครั้ง (เอซ 1 ลูกและตบลง 1 ลูก)", dev: "แตะบอลเพียง 2 ครั้ง ข้อมูลยังไม่พอจะสรุป", next: "ให้โอกาสลงเล่นเพิ่มและติดตามผลในเกมถัดไป" },
+  18: { good: "ตี 3 ครั้งได้ 2 แต้มโดยไม่เสีย", dev: "แตะบอลเพียง 3 ครั้ง ข้อมูลยังไม่พอจะสรุป", next: "ให้โอกาสลงเล่นเพิ่มและติดตามผลในเกมถัดไป" },
+  11: { good: "รับเสิร์ฟ 1 ลูกได้คะแนน 3", dev: "ดิกเสีย 1 ลูกจากการลงรับ 1 ครั้ง แตะบอลเพียง 2 ครั้ง ข้อมูลยังไม่พอจะสรุป", next: "ให้โอกาสลงเล่นเพิ่มและติดตามผลในเกมถัดไป" },
+  19: { good: "จัดบอล 1 ครั้งได้แอสซิสต์ 1 ลูก", dev: "แตะบอลเพียง 1 ครั้ง ข้อมูลยังไม่พอจะสรุป", next: "ให้โอกาสลงเล่นเพิ่มและติดตามผลในเกมถัดไป" },
+  22: { good: "รับเสิร์ฟ 1 ลูกได้คะแนน 2 และรับดิกได้ 1 ลูก", dev: "แตะบอลเพียง 2 ครั้ง ข้อมูลยังไม่พอจะสรุป", next: "ให้โอกาสลงเล่นเพิ่มและติดตามผลในเกมถัดไป" },
+};
+function S16(t) {
+  const [sel, setSel] = createSignal(9);
+  const [tp, setTp] = createSignal(DONE);
+  let raf = 0;
+  const pick = (j) => {
+    setSel(j);
+    cancelAnimationFrame(raf);
+    if (still) return;
+    const t0 = performance.now();
+    setTp(0);
+    const tick = (now) => { const dt = now - t0; if (dt > 2200) { setTp(DONE); return; } setTp(dt); raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
+  };
+  // The first showing uses the slide's own clock; later choices use the panel's clock
+  const clock = () => (touched() ? tp() : t());
+  const [touched, setTouched] = createSignal(false);
+  const choose = (j) => { setTouched(true); pick(j); };
+  const skills = (p) => {
+    const out = [];
+    if (p.aa) out.push({ k: "ตี", big: `ตบลง ${p.ak} จาก ${p.aa}`, sub: p.ae ? `ตีเสีย ${p.ae}` : "ไม่ตีเสีย", v: [p.ak, p.ae, p.aa - p.ak - p.ae], c: [ACCENT, INK, QUIET], max: p.aa });
+    if (p.sa) out.push({ k: "เสิร์ฟ", big: `เอซ ${p.ace} จาก ${p.sa}`, sub: p.se ? `เสิร์ฟเสีย ${p.se}` : "ไม่เสิร์ฟเสีย", v: [p.ace, p.sa - p.ace - p.se, p.se], c: [ACCENT, QUIET, INK], max: p.sa });
+    if (p.ra) out.push({ k: "รับเสิร์ฟ", big: `${p.ra} ลูก · เฉลี่ย ${((3 * p.r3 + 2 * p.r2 + p.r1) / p.ra).toFixed(2)}`, sub: p.r0 ? `คะแนน 0 จำนวน ${p.r0} ลูก` : "ไม่มีลูกคะแนน 0", v: [p.r3, p.r2, p.r1, p.r0], c: [ACCENT, DEEP, QUIET, INK], max: p.ra });
+    if (p.da) out.push({ k: "ดิก", big: `สำเร็จ ${p.ds} จาก ${p.da}`, sub: p.de ? `ดิกเสีย ${p.de}` : "ไม่ดิกเสีย", v: [p.ds, p.de], c: [ACCENT, INK], max: p.da });
+    if (p.ta) out.push({ k: "จัดบอล", big: `แอสซิสต์ ${p.as_} จาก ${p.ta}`, sub: p.te ? `เซ็ตเสีย ${p.te}` : "ไม่เซ็ตเสีย", v: [p.as_, p.ta - p.as_ - p.te, p.te], c: [ACCENT, QUIET, INK], max: p.ta });
+    if (p.ba) out.push({ k: "บล็อก", big: `สกัด ${p.bk} จากสัมผัส ${p.ba}`, sub: p.be ? `บล็อกเสีย ${p.be}` : "ไม่บล็อกเสีย", v: [p.bk, p.ba - p.bk - p.be, p.be], c: [ACCENT, QUIET, INK], max: p.ba });
+    return out;
+  };
+  const SkillCard = (s, i) => html`
+    <div class="skill a-pop" style=${"--d:" + (i * 70)}>
+      <span class="k">${s.k}</span><b class="big2">${s.big}</b>
+      <${Chart} scale=${[0, s.max]} ticks=${false} static=${true} label=${s.k + " " + s.big} theme=${THEME}>
+        <${Plot} v=${() => [s.v.map((x) => x * seg(clock(), 250 + i * 120, 900))]}>${slat({ thickness: 20, inset: "0px", room: { start: 2, end: 2 } }, (d) => html`
+          <div>${s.c.map((c, n) => html`<${Bar} from=${() => d.v.slice(0, n).reduce((a, b) => a + b, 0)} to=${() => d.v.slice(0, n + 1).reduce((a, b) => a + b, 0)} color=${c} />`)}</div>`)}<//>
+      <//>
+      <span class="s">${s.sub}</span>
+    </div>`;
+  const panel = () => {
+    const p = PLAYERS.find((x) => x.j === sel());
+    const n = NOTES[p.j];
+    return html`
+      <div class="who">
+        <div class="who-head"><span class="jersey big-j">เบอร์ ${p.j}</span>
+          <span class="who-n"><b>${p.self}</b> แต้มที่ทำเอง</span><span class="who-n"><b>${p.touch}</b> แตะบอล</span>
+          ${p.touch < 8 ? Tag("ตัวอย่างน้อย") : null}</div>
+        <div class="skills">${skills(p).map(SkillCard)}</div>
+        <div class="trio">
+          <div class="note good"><span class="k">ทำได้ดี</span><p>${n.good}</p></div>
+          <div class="note dev"><span class="k">ควรพัฒนา</span><p>${n.dev}</p></div>
+          <div class="note next"><span class="k">ข้อเสนอ</span><p>${n.next}</p></div>
+        </div>
+      </div>`;
+  };
+  return html`
+    ${Head("ผู้เล่นรายเบอร์", "เลือกเบอร์เสื้อดูรายคน: ทำได้ดี ควรพัฒนา และข้อเสนอซ้อม", "แต่ละคนมีตัวอย่างไม่มาก ตัวเลขเป็นสัญญาณสำหรับวางแผนซ้อม ไม่ใช่คำตัดสินฝีมือ")}
+    <div class="chips a-rise" style="--d:350" role="group" aria-label="เลือกเบอร์เสื้อ">
+      ${BYJ.map((p) => html`<button type="button" class="chip" aria-pressed=${() => String(sel() === p.j)} onClick=${() => choose(p.j)}>${p.j}</button>`)}
+    </div>
+    <div class="a-rise" style="--d:500" aria-live="polite">${panel}</div>`;
+}
+
+// ---------- 17 · What to fix first ----------
+function S17(t) {
+  const Item = (n, title, ev, evOf, evText, drill, target, owner, d, max = evOf) => html`
+    <section class="prio a-rise" style=${"--d:" + d}>
+      <div class="prio-h"><span class="num">${n}</span><h3>${title}</h3></div>
+      <div class="prio-ev"><b>${evText}</b>
+        <${Chart} scale=${[0, max]} ticks=${false} static=${true} label=${title + " " + evText} theme=${THEME}>
+          <${Plot} v=${() => [ev * seg(t(), d + 300, 1000)]} of=${[evOf]}>${Split(18, "0px")}<//>
+        <//></div>
+      <dl><dt>ซ้อมอะไร</dt><dd>${drill}</dd><dt>เป้าเกมหน้า</dt><dd>${target}</dd><dt>ใครรับผิดชอบ</dt><dd>${owner}</dd></dl>
+    </section>`;
+  return html`
+    ${Head("สิ่งที่ต้องฝึกต่อ", "เริ่มจากรับเสิร์ฟ R3 และ R4 ก่อน แล้วค่อยป้องกัน เสิร์ฟ และการตี", "ข้อ 1 และ 2 นับแต้มชุดเดียวกันบางส่วน จึงไม่ควรบวกกัน เป้าหมายเป็นตัวเลขที่เสนอสำหรับเกมหน้า ไม่ใช่ค่าจากเกมนี้")}
+    <div class="eq2 prios">
+      ${Item(1, "ช่วงรับเสิร์ฟ R3 และ R4", 9, 16, "เสียรวม 9 จาก 16 แต้ม", "ซ้อมรับเสิร์ฟด้วยแผนการรับของ R3 และ R4 แล้วต่อด้วยการตีลูกแรกทันทีเป็นชุดเดียวกัน", "ลูกรับคะแนน 0 ไม่เกิน 1 ลูก และคะแนนรับเฉลี่ยไม่ต่ำกว่า 2.3 (เกมนี้ 2.31)", "โค้ชหลัก และผู้เล่นที่ลงรับใน R3 และ R4", 350)}
+      ${Item(2, "การป้องกันและบล็อก", 9, 16, "คู่แข่งทำเอง 9 จาก 16 · ดิกเสีย 3", "ซ้อมป้องกันลูกตีของคู่แข่ง และขึ้นบล็อกให้สัมผัสบอลมากขึ้น เพราะเกมนี้บล็อกได้เพียง 2 แต้ม", "ดิกเสียไม่เกิน 2 ลูก และดิกสำเร็จ 80% ขึ้นไป (เกมนี้ 78.6%)", "ผู้ช่วยโค้ช และผู้เล่นแนวป้องกัน", 500)}
+      ${Item(3, "เสิร์ฟของผู้ลงน้อย", 3, 8, "เสิร์ฟเสีย 3 จาก 8 ครั้ง", "ซ้อมเสิร์ฟเข้าโซนเป้าหมายเป็นชุด ชุดละ 10 ลูก ให้ผู้เสิร์ฟที่ลงน้อยได้เสิร์ฟมากขึ้น", "เบอร์ 12, 10 และ 88 เสิร์ฟเสียรวมกันไม่เกิน 1 ครั้ง", "กลุ่มผู้เสิร์ฟ และผู้ช่วยโค้ช", 650)}
+      ${Item(4, "ตีเสีย", 2, 29, "ตีเสีย 2 จาก 29 ลูก", "ซ้อมตีเมื่อมีบล็อกขวางและเลือกทางตีให้หลากหลาย", "ผลการตีสุทธิของทีมไม่ต่ำกว่า +.300 (เกมนี้ +.586) และตีเสียไม่เกิน 2 ครั้ง", "เบอร์ 7, เบอร์ 3 และโค้ชหลัก", 800)}
+    </div>
+    `;
+}
+
+// ---------- 18 · Next week and the scoreboard to beat ----------
+function S18(t) {
+  const Block = (n, title, text, d) => html`
+    <div class="block a-fromL" style=${"--d:" + d}><span class="num">${n}</span><div><b>${title}</b><p>${text}</p></div></div>`;
+  const G = slat({ thickness: 54, inset: "9px", room: "auto", css: `
+      .name { font: 600 17px/1.3 ${FONT}; --rhp-label-gap: 12px; }
+      .val { font: 700 16px/1.3 ${FONT}; --rhp-label-gap: 12px; }
+      .goal { --rhp-tick-width: 4px; border-radius: 2px; }
+      @container (max-width: 560px) { .name { max-width: 6.5em; white-space: normal; font-size: 14px; } .val { max-width: 7em; white-space: normal; font-size: 13px; } }
+    ` }, (d) => html`
+    <div>
+      <${Label} edge="start" class="name">${() => d.name}<//>
+      <${Bar} to=${() => d.v} color=${INK} />
+      <${Tick} at=${() => d.goal} thick="40px" color=${ACCENT} class="goal" />
+      <${Label} edge="end" class="val">${() => d.txt}<//>
+    </div>`);
+  const rows = [
+    { name: "ลูกรับคะแนน 0", v: 2, goal: 1, txt: "เกมนี้ 2 · เป้า ไม่เกิน 1" },
+    { name: "ดิกเสีย", v: 3, goal: 2, txt: "เกมนี้ 3 · เป้า ไม่เกิน 2" },
+    { name: "เสิร์ฟเสีย", v: 3, goal: 1, txt: "เกมนี้ 3 · เป้า ไม่เกิน 1*" },
+  ];
+  return html`
+    ${Head("แผนซ้อมและเป้าเกมหน้า", "สัปดาห์หน้าซ้อมสามช่วงสั้น ๆ แล้วเทียบกับตัวเลขของเกมนี้", "ขีดสีส้มคือเป้าที่เสนอสำหรับเกมหน้า แท่งสีกรมคือตัวเลขของเกมนี้")}
+    <div class="two">
+      <div class="col">
+        ${Block(1, "รับเสิร์ฟต่อเนื่องเป็นชุดสำหรับ R3 และ R4", "จบด้วยการตีลูกแรกทุกครั้ง", 350)}
+        ${Block(2, "ป้องกันและขึ้นบล็อก", "ให้สัมผัสบอลมากขึ้น", 550)}
+        ${Block(3, "เสิร์ฟเข้าโซนเป้าหมาย", "ให้ผู้เสิร์ฟที่ลงน้อยได้เสิร์ฟมากขึ้น", 750)}
+      </div>
+      <div class="col a-fromR" style="--d:600">
+        <h3 class="sub">ตัวเลขที่ต้องลดลงในเกมหน้า</h3>
+        <${Chart} scale=${[0, 3]} ticks=${false} static=${true} label="ลูกรับคะแนน 0 เกมนี้ 2 เป้าไม่เกิน 1 ดิกเสีย เกมนี้ 3 เป้าไม่เกิน 2 เสิร์ฟเสีย เกมนี้ 3 เป้าไม่เกิน 1" theme=${THEME}>
+          <${Plot} name=${rows.map((r) => r.name)} txt=${rows.map((r) => r.txt)} goal=${rows.map((r) => r.goal)} v=${() => rows.map((r, j) => r.v * seg(t(), 900 + j * 150, 1000))}>${G}<//>
+        <//>
+        <p class="fine">* เป้าเสิร์ฟเสียนี้ใช้กับผู้เสิร์ฟสามคนที่เสิร์ฟน้อย (เบอร์ 12, 10 และ 88) ส่วนตีเสียให้ไม่เกิน 2 ครั้ง ผลการตีสุทธิไม่ต่ำกว่า +.300</p>
+      </div>
+    </div>
+    ${suggest("เกมหน้าให้เทียบสามตัวเลขนี้ก่อนว่าลดลงหรือไม่", 1800)}`;
+}
+
+// ---------- 19 · How far to trust each number ----------
+function S19(t) {
+  return html`
+    ${Head("อ่านอย่างไรให้ถูก", "ตัวเลขที่เป็นภาพรวมทีมค่อนข้างมั่นคง ส่วนตัวเลขรายโรเตชันและรายเบอร์เป็นสัญญาณ", "ความยาวแท่งคือจำนวนตัวอย่างที่อยู่เบื้องหลังตัวเลขนั้น ยิ่งสั้นยิ่งต้องเปิดวิดีโอประกอบก่อนสรุป")}
+    <div class="two">
+      <div class="col a-fromL" style="--d:350">
+        ${Bars({ t, delay: 500, thick: 34, max: 65, label: "จำนวนตัวอย่างเบื้องหลังตัวเลขแต่ละกลุ่ม", nameMax: "8em",
+          rows: [
+            { name: "แรลลีทั้งเกม", v: 65, fill: ACCENT, txt: "65" },
+            { name: "ลูกเสิร์ฟ", v: 48, fill: ACCENT, txt: "48" },
+            { name: "ลูกตี", v: 29, fill: INK, txt: "29" },
+            { name: "แรลลีรับเสิร์ฟ", v: 17, fill: INK, txt: "17" },
+            { name: "ลูกดิก", v: 14, fill: INK, txt: "14" },
+            { name: "ลูกรับเสิร์ฟ", v: 13, fill: QUIET, txt: "13" },
+            { name: "ผู้ตีที่ตีมากที่สุด", v: 8, fill: QUIET, txt: "8" },
+            { name: "แรลลีต่อโรเตชัน", v: 5, fill: QUIET, txt: "1 ถึง 5" },
+            { name: "ขึ้นบล็อก", v: 5, fill: QUIET, txt: "5" },
+          ] })}
+        ${Legend([[ACCENT, "ภาพรวมมากพอ"], [INK, "ใช้เป็นแนวโน้ม"], [QUIET, "ตัวอย่างน้อย ใช้เป็นสัญญาณ"]])}
+      </div>
+      ${Panel("หมายเหตุการอ่านรายงาน", 600, Notes([
+        "ข้อมูลมาจากสองเซ็ตที่แท็ก ได้ 49 เสีย 16 ยังไม่แสดงสกอร์รายเซ็ต เพราะบันทึกแมตช์ยังไม่มีผลทางการ",
+        "“คำนวณเอง” คือค่าที่คำนวณจากตัวเลขในรายงาน “ตีความ” คือข้อสันนิษฐานที่ต้องดูวิดีโอยืนยัน",
+        "เกณฑ์อ้างอิงเป็นเกณฑ์ทั่วไป และเกมนี้ทีมนำตลอด จึงยังไม่ใช่ฐานเทียบกับคู่แข่งที่แข็งกว่า",
+        "เป้าหมายเกมหน้าเป็นตัวเลขที่เสนอ โค้ชปรับได้",
+      ]))}
+    </div>
+    ${suggest("ถ้าตัวอย่างน้อยให้เปิดวิดีโอก่อนสรุป แล้วค่อยปรับแผนซ้อม", 1500)}`;
+}
+
+const SLIDES = [S00, S01, S02, S03, S04, S05, S06, S07, S08, S09, S10, S11, S12, S13, S14, S15, S16, S17, S18, S19]; // page 0 is the cover; pages 1 to 19 are the in-depth report
+const TOTAL = SLIDES.length - 1;
+const LABELS = SLIDES.map((_, i) => (i === 0 ? `หน้าปก ${COVER.team} พบ ${COVER.opponent}` : `สไลด์ ${i} จาก ${TOTAL}`));
+
+// ---------- The deck: one active slide, each with its own clock ----------
+const params = new URLSearchParams(location.search);
+const still = params.has("still") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+const fromHash = () => Math.min(SLIDES.length - 1, Math.max(0, parseInt(location.hash.slice(1), 10) || 0));
+
+function Deck() {
+  const [idx, setIdx] = createSignal(fromHash());
+  const [auto, setAuto] = createSignal(false);
+  const clocks = SLIDES.map(() => createSignal(still ? DONE : 0));
+  const raf = SLIDES.map(() => 0);
+  const park = SLIDES.map(() => 0);
+
+  const play = (i) => {
+    cancelAnimationFrame(raf[i]); clearTimeout(park[i]);
+    if (still) return;
+    const set = clocks[i][1];
+    const t0 = performance.now();
+    const tick = (now) => {
+      const dt = now - t0;
+      if (dt >= 4200) { set(DONE); return; }
+      set(dt);
+      raf[i] = requestAnimationFrame(tick);
+    };
+    set(0);
+    raf[i] = requestAnimationFrame(tick);
+  };
+  // After a slide has left the screen it goes back to the start, so it can play again when it returns
+  const rest = (i) => {
+    cancelAnimationFrame(raf[i]);
+    clearTimeout(park[i]);
+    park[i] = setTimeout(() => !still && clocks[i][1](0), 700);
+  };
+  createEffect(on(idx, (n, prev) => {
+    if (prev !== undefined && prev !== n) rest(prev);
+    play(n);
+    // Some previewers (sandboxed frames) refuse to change the address; the deck works the same without it
+    try { if (location.hash !== "#" + n) history.replaceState(null, "", "#" + n); } catch (e) { /* ignore */ }
+  }));
+
+  const go = (n) => setIdx(Math.min(SLIDES.length - 1, Math.max(0, n)));
+  const next = () => go(idx() + 1), prev = () => go(idx() - 1);
+
+  // Autoplay: moves on every 9 seconds (the longest slide finishes its motion in about 4)
+  createEffect(() => {
+    if (!auto()) return;
+    const id = setInterval(() => (idx() < SLIDES.length - 1 ? next() : setAuto(false)), 9000);
+    onCleanup(() => clearInterval(id));
+  });
+
+  const key = (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key;
+    if (k === "ArrowRight" || k === "PageDown" || (k === " " && !e.target.closest?.("button"))) { e.preventDefault(); setAuto(false); next(); }
+    else if (k === "ArrowLeft" || k === "PageUp") { e.preventDefault(); setAuto(false); prev(); }
+    else if (k === "Home") { e.preventDefault(); go(0); }
+    else if (k === "End") { e.preventDefault(); go(SLIDES.length - 1); }
+    else if (k === "f" || k === "F") fullscreen();
+    else if (k === "p" || k === "P") setAuto(!auto());
+  };
+  const fullscreen = () => { try { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {}); } catch (e) { /* ignore */ } };
+  window.addEventListener("keydown", key);
+  window.addEventListener("hashchange", () => go(fromHash()));
+  // Swipe
+  let x0 = null, y0 = 0;
+  window.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  window.addEventListener("touchend", (e) => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6) { setAuto(false); dx < 0 ? next() : prev(); }
+  }, { passive: true });
+  // Printing shows every slide at its final state
+  window.addEventListener("beforeprint", () => clocks.forEach(([, set]) => set(DONE)));
+  window.addEventListener("afterprint", () => clocks.forEach(([, set], i) => i !== idx() && set(still ? DONE : 0)));
+
+  const cls = (i) => () => "slide" + (i === 0 ? " cover" : "") + (i === idx() ? " is-active" : i < idx() ? " is-before" : " is-after");
+  const arrow = (d) => html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d=${d} /></svg>`;
+
+  return html`
+    ${SLIDES.map((S, i) => html`<section class=${cls(i)} aria-label=${LABELS[i]} aria-hidden=${() => String(i !== idx())} inert=${() => i !== idx()}>${S(clocks[i][0])}</section>`)}
+    <nav class="nav" aria-label="นำทางสไลด์">
+      <button type="button" aria-label="สไลด์ก่อนหน้า" disabled=${() => idx() === 0} onClick=${() => { setAuto(false); prev(); }}>${arrow("M15 5l-7 7 7 7")}</button>
+      <div class="dots">${SLIDES.map((_, i) => html`<button type="button" aria-label=${LABELS[i]} aria-current=${() => String(i === idx())} onClick=${() => { setAuto(false); go(i); }}></button>`)}</div>
+      <span class="count" aria-hidden="true">${() => (idx() === 0 ? "—" : String(idx()).padStart(2, "0"))} / ${TOTAL}</span>
+      <button type="button" aria-label="สไลด์ถัดไป" disabled=${() => idx() === SLIDES.length - 1} onClick=${() => { setAuto(false); next(); }}>${arrow("M9 5l7 7-7 7")}</button>
+      <button type="button" aria-label="เล่นอัตโนมัติ" aria-pressed=${() => String(auto())} onClick=${() => setAuto(!auto())}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5l12 7.5-12 7.5z" /></svg></button>
+      <button type="button" aria-label="เต็มจอ" onClick=${fullscreen}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg></button>
+    </nav>`;
+}
+render(Deck, document.getElementById("deck"));
+
+// ---------- Fit: scale the 1280 x 720 stage to the window when the window is wide, otherwise let the page scroll ----------
+const stage = document.getElementById("stage");
+function fit() {
+  const W = innerWidth, H = innerHeight;
+  const wide = W >= 820 && W / Math.max(1, H - 64) >= 1.15;
+  document.body.classList.toggle("wide", wide);
+  if (!wide) { stage.style.transform = ""; stage.style.left = stage.style.top = ""; return; }
+  const s = Math.min(W / 1280, (H - 64) / 720);
+  stage.style.transform = `scale(${s})`;
+  stage.style.left = (W - 1280 * s) / 2 + "px";
+  stage.style.top = Math.max(0, (H - 64 - 720 * s) / 2 + 4) + "px";
+}
+fit();
+addEventListener("resize", fit);
+if (still) { document.documentElement.classList.add("still"); document.querySelectorAll("svg").forEach((v) => v.pauseAnimations?.()); }
+</script>
+</body>
+</html>
